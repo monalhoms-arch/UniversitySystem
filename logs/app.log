@@ -1,0 +1,63 @@
+[2025-11-13 23:04:23] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:12:34] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:12:42] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:13:06] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:13:44] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:14:01] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:14:07] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:19:45] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-13 23:20:05] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-14 00:08:33] [WARN] لم يتم استلام userId من الخادم.
+[2025-11-15 22:59:58] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-15 22:59:58] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-15 23:08:28] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-15 23:08:28] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-15 23:22:05] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-15 23:22:05] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-15 23:26:24] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-15 23:26:24] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-16 15:21:56] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-16 15:21:56] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-17 16:13:10] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-17 16:13:10] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-17 16:13:46] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-17 16:13:46] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-17 16:13:46] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-17 16:19:21] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-17 16:19:21] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-17 16:19:21] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-17 16:29:15] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-17 16:29:15] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-17 16:29:16] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 16:39:34] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 16:39:34] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-19 16:41:38] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 16:41:38] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=utf8
+[2025-11-19 16:41:38] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 16:49:19] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 16:49:19] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 16:49:19] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 18:19:09] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 18:19:09] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 18:19:09] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 18:23:03] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 18:23:03] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 18:23:03] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 18:23:51] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 18:23:51] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 18:23:51] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 19:16:55] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 19:16:55] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 19:18:36] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 19:18:36] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 19:18:36] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 19:20:02] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 19:20:02] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-19 19:20:02] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-19 23:31:09] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-19 23:31:09] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-20 00:23:32] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-20 00:23:32] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+[2025-11-20 00:23:32] [INFO] تم إغلاق الاتصال بقاعدة البيانات
+[2025-11-20 00:43:48] [INFO] تم إنشاء وتهيئة جداول قاعدة البيانات بنجاح
+[2025-11-20 00:43:48] [INFO] تم الاتصال بقاعدة البيانات بنجاح: jdbc:mysql://localhost:3306/university_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
