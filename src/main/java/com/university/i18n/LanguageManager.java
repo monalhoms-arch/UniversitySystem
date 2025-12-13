@@ -12,7 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * مدير اللغات المتقدم - يدعم العربية والفرنسية والإنجليزية
- * إصدار محسّن مع إدارة ذاكرة أفضل ومعالجة أخطاء محسنة
+ * إصدار محسّن مع جميع النصوص الجديدة لنظام الرسائل
  */
 public class LanguageManager {
 
@@ -64,10 +64,8 @@ public class LanguageManager {
         this.currentLanguage = Language.ARABIC;
         this.translations = new ConcurrentHashMap<>();
         this.translatableComponents = new CopyOnWriteArrayList<>();
-        
-        // تحكم في تحميل ملفات UTF-8
         this.utf8Control = new UTF8Control();
-        
+
         loadAllTranslations();
     }
 
@@ -104,41 +102,39 @@ public class LanguageManager {
             loadFrenchTranslations();
             loadEnglishTranslations();
             loadExternalTranslations();
+            System.out.println("✓ تم تحميل جميع الترجمات بنجاح");
         } catch (Exception e) {
-            System.err.println("خطأ في تحميل الترجمات: " + e.getMessage());
-            // الاستمرار مع الترجمات الأساسية
+            System.err.println("⚠ خطأ في تحميل الترجمات: " + e.getMessage());
         }
     }
 
-    /*private void loadExternalTranslations() {
-        // محاولة تحميل ترجمات إضافية من ملفات خارجية
+    private void loadExternalTranslations() {
         for (Language lang : Language.values()) {
             try {
                 String bundleName = "messages_" + lang.getCode();
                 ResourceBundle bundle = ResourceBundle.getBundle(bundleName, lang.getLocale(), utf8Control);
-                
+
                 Map<String, String> externalTranslations = new HashMap<>();
                 Enumeration<String> keys = bundle.getKeys();
                 while (keys.hasMoreElements()) {
                     String key = keys.nextElement();
                     externalTranslations.put(key, bundle.getString(key));
                 }
-                
-                // دمج الترجمات الخارجية مع الترجمات الأساسية
+
                 Map<String, String> existing = translations.get(lang.getCode());
                 if (existing != null) {
                     existing.putAll(externalTranslations);
                 } else {
                     translations.put(lang.getCode(), externalTranslations);
                 }
-                
+
             } catch (MissingResourceException e) {
-                // الملفات الخارجية غير مطلوبة، تجاهل الخطأ
+                // تجاهل - الملفات الخارجية اختيارية
             } catch (Exception e) {
-                System.err.println("خطأ في تحميل الترجمات الخارجية للغة " + lang.getName() + ": " + e.getMessage());
+                System.err.println("⚠ خطأ في تحميل الترجمات الخارجية للغة " + lang.getName() + ": " + e.getMessage());
             }
         }
-    }*/
+    }
 
     private void loadArabicTranslations() {
         Map<String, String> ar = new HashMap<>();
@@ -147,6 +143,7 @@ public class LanguageManager {
         ar.put("app.name", "نظام إدارة الجامعة");
         ar.put("app.welcome", "مرحباً بك");
         ar.put("app.logout", "تسجيل الخروج");
+        ar.put("app.cancel", "إلغاء");
 
         // تسجيل الدخول
         ar.put("login.title", "تسجيل الدخول");
@@ -168,6 +165,35 @@ public class LanguageManager {
         ar.put("menu.students", "الطلاب");
         ar.put("menu.professors", "الأساتذة");
         ar.put("menu.reports", "التقارير");
+        ar.put("menu.messages", "الرسائل");
+        ar.put("menu.teachers", "الأساتذة");
+        ar.put("menu.announcements", "الإعلانات");
+        ar.put("menu.conversations", "المحادثات");
+
+        // الرسائل
+        ar.put("messages.inbox", "الوارد");
+        ar.put("messages.sent", "المرسلة");
+        ar.put("messages.new", "رسالة جديدة");
+        ar.put("messages.refresh", "تحديث");
+        ar.put("messages.sender", "المرسل");
+        ar.put("messages.subject", "الموضوع");
+        ar.put("messages.date", "التاريخ");
+        ar.put("messages.content", "المحتوى");
+        ar.put("messages.to", "إلى");
+        ar.put("messages.send", "إرسال");
+        ar.put("messages.recipient", "المستقبل");
+        ar.put("messages.empty_fields", "يرجى تعبئة جميع الحقول");
+        ar.put("messages.announcements", "الإعلانات");
+        ar.put("messages.conversations", "المحادثات");
+        ar.put("messages.status", "الحالة");
+        ar.put("messages.announcements_count", "عدد الإعلانات");
+        ar.put("messages.conversations_count", "عدد المحادثات");
+        ar.put("messages.read_status.read", "مقروء");
+        ar.put("messages.read_status.unread", "غير مقروء");
+        ar.put("messages.details", "تفاصيل الرسالة");
+        ar.put("messages.message_details", "تفاصيل الرسالة");
+        ar.put("messages.message_info", "معلومات الرسالة");
+        ar.put("messages.message_content", "محتوى الرسالة");
 
         // بطاقات المعلومات
         ar.put("info.enrolled_courses", "المواد المسجلة");
@@ -178,6 +204,9 @@ public class LanguageManager {
         ar.put("info.upcoming_exams", "الامتحانات القادمة");
         ar.put("info.pending_assignments", "الواجبات المعلقة");
         ar.put("info.courses_teaching", "المواد المدرسة");
+        ar.put("info.row", "الصف");
+        ar.put("info.column", "العمود");
+        ar.put("info.value", "القيمة");
 
         // الطالب
         ar.put("student.dashboard", "لوحة تحكم الطالب");
@@ -256,8 +285,13 @@ public class LanguageManager {
         ar.put("button.no", "لا");
         ar.put("button.refresh", "تحديث");
         ar.put("button.download", "تحميل");
+        ar.put("button.reply", "رد");
+        ar.put("button.view", "عرض");
+        ar.put("button.mark_read", "تحديد كمقروء");
+        ar.put("button.mark_unread", "تحديد كغير مقروء");
+        ar.put("button.delete_message", "حذف الرسالة");
 
-        // الرسائل
+        // الرسائل التحذيرية
         ar.put("msg.success", "تمت العملية بنجاح");
         ar.put("msg.error", "حدث خطأ");
         ar.put("msg.confirm", "هل أنت متأكد؟");
@@ -268,6 +302,12 @@ public class LanguageManager {
         ar.put("msg.invalid_input", "بيانات غير صحيحة");
         ar.put("msg.required_field", "هذا الحقل مطلوب");
         ar.put("msg.session_expired", "انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى");
+        ar.put("msg.warning", "تحذير");
+
+        // التحذيرات والإشعارات الجديدة
+        ar.put("warning.message_sent", "تم إرسال الرسالة بنجاح");
+        ar.put("warning.message_updated", "تم تحديث الرسائل");
+        ar.put("warning.select_recipient", "يرجى اختيار مستقبل للرسالة");
 
         // الأستاذ
         ar.put("professor.dashboard", "لوحة تحكم الأستاذ");
@@ -314,6 +354,7 @@ public class LanguageManager {
         fr.put("app.name", "Système de Gestion Universitaire");
         fr.put("app.welcome", "Bienvenue");
         fr.put("app.logout", "Déconnexion");
+        fr.put("app.cancel", "Annuler");
 
         // Connexion
         fr.put("login.title", "Connexion");
@@ -335,6 +376,35 @@ public class LanguageManager {
         fr.put("menu.students", "Étudiants");
         fr.put("menu.professors", "Professeurs");
         fr.put("menu.reports", "Rapports");
+        fr.put("menu.messages", "Messages");
+        fr.put("menu.teachers", "Professeurs");
+        fr.put("menu.announcements", "Annonces");
+        fr.put("menu.conversations", "Conversations");
+
+        // Messages
+        fr.put("messages.inbox", "Boîte de réception");
+        fr.put("messages.sent", "Envoyés");
+        fr.put("messages.new", "Nouveau message");
+        fr.put("messages.refresh", "Actualiser");
+        fr.put("messages.sender", "Expéditeur");
+        fr.put("messages.subject", "Sujet");
+        fr.put("messages.date", "Date");
+        fr.put("messages.content", "Contenu");
+        fr.put("messages.to", "À");
+        fr.put("messages.send", "Envoyer");
+        fr.put("messages.recipient", "Destinataire");
+        fr.put("messages.empty_fields", "Veuillez remplir tous les champs");
+        fr.put("messages.announcements", "Annonces");
+        fr.put("messages.conversations", "Conversations");
+        fr.put("messages.status", "Statut");
+        fr.put("messages.announcements_count", "Nombre d'annonces");
+        fr.put("messages.conversations_count", "Nombre de conversations");
+        fr.put("messages.read_status.read", "Lu");
+        fr.put("messages.read_status.unread", "Non lu");
+        fr.put("messages.details", "Détails du message");
+        fr.put("messages.message_details", "Détails du message");
+        fr.put("messages.message_info", "Informations du message");
+        fr.put("messages.message_content", "Contenu du message");
 
         // Cartes d'information
         fr.put("info.enrolled_courses", "Cours inscrits");
@@ -345,6 +415,9 @@ public class LanguageManager {
         fr.put("info.upcoming_exams", "Examens à venir");
         fr.put("info.pending_assignments", "Devoirs en attente");
         fr.put("info.courses_teaching", "Cours enseignés");
+        fr.put("info.row", "Ligne");
+        fr.put("info.column", "Colonne");
+        fr.put("info.value", "Valeur");
 
         // Étudiant
         fr.put("student.dashboard", "Tableau de bord étudiant");
@@ -423,6 +496,11 @@ public class LanguageManager {
         fr.put("button.no", "Non");
         fr.put("button.refresh", "Actualiser");
         fr.put("button.download", "Télécharger");
+        fr.put("button.reply", "Répondre");
+        fr.put("button.view", "Voir");
+        fr.put("button.mark_read", "Marquer comme lu");
+        fr.put("button.mark_unread", "Marquer comme non lu");
+        fr.put("button.delete_message", "Supprimer le message");
 
         // Messages
         fr.put("msg.success", "Opération réussie");
@@ -435,6 +513,12 @@ public class LanguageManager {
         fr.put("msg.invalid_input", "Données incorrectes");
         fr.put("msg.required_field", "Ce champ est obligatoire");
         fr.put("msg.session_expired", "Session expirée, veuillez vous reconnecter");
+        fr.put("msg.warning", "Avertissement");
+
+        // Avertissements et notifications
+        fr.put("warning.message_sent", "Message envoyé avec succès");
+        fr.put("warning.message_updated", "Messages mis à jour");
+        fr.put("warning.select_recipient", "Veuillez sélectionner un destinataire");
 
         // Professeur
         fr.put("professor.dashboard", "Tableau de bord professeur");
@@ -481,6 +565,7 @@ public class LanguageManager {
         en.put("app.name", "University Management System");
         en.put("app.welcome", "Welcome");
         en.put("app.logout", "Logout");
+        en.put("app.cancel", "Cancel");
 
         // Login
         en.put("login.title", "Login");
@@ -502,6 +587,35 @@ public class LanguageManager {
         en.put("menu.students", "Students");
         en.put("menu.professors", "Professors");
         en.put("menu.reports", "Reports");
+        en.put("menu.messages", "Messages");
+        en.put("menu.teachers", "Teachers");
+        en.put("menu.announcements", "Announcements");
+        en.put("menu.conversations", "Conversations");
+
+        // Messages
+        en.put("messages.inbox", "Inbox");
+        en.put("messages.sent", "Sent");
+        en.put("messages.new", "New Message");
+        en.put("messages.refresh", "Refresh");
+        en.put("messages.sender", "Sender");
+        en.put("messages.subject", "Subject");
+        en.put("messages.date", "Date");
+        en.put("messages.content", "Content");
+        en.put("messages.to", "To");
+        en.put("messages.send", "Send");
+        en.put("messages.recipient", "Recipient");
+        en.put("messages.empty_fields", "Please fill all fields");
+        en.put("messages.announcements", "Announcements");
+        en.put("messages.conversations", "Conversations");
+        en.put("messages.status", "Status");
+        en.put("messages.announcements_count", "Announcements Count");
+        en.put("messages.conversations_count", "Conversations Count");
+        en.put("messages.read_status.read", "Read");
+        en.put("messages.read_status.unread", "Unread");
+        en.put("messages.details", "Message Details");
+        en.put("messages.message_details", "Message Details");
+        en.put("messages.message_info", "Message Information");
+        en.put("messages.message_content", "Message Content");
 
         // Info cards
         en.put("info.enrolled_courses", "Enrolled Courses");
@@ -512,6 +626,9 @@ public class LanguageManager {
         en.put("info.upcoming_exams", "Upcoming Exams");
         en.put("info.pending_assignments", "Pending Assignments");
         en.put("info.courses_teaching", "Teaching Courses");
+        en.put("info.row", "Row");
+        en.put("info.column", "Column");
+        en.put("info.value", "Value");
 
         // Student
         en.put("student.dashboard", "Student Dashboard");
@@ -590,6 +707,11 @@ public class LanguageManager {
         en.put("button.no", "No");
         en.put("button.refresh", "Refresh");
         en.put("button.download", "Download");
+        en.put("button.reply", "Reply");
+        en.put("button.view", "View");
+        en.put("button.mark_read", "Mark as Read");
+        en.put("button.mark_unread", "Mark as Unread");
+        en.put("button.delete_message", "Delete Message");
 
         // Messages
         en.put("msg.success", "Operation successful");
@@ -602,6 +724,12 @@ public class LanguageManager {
         en.put("msg.invalid_input", "Invalid input");
         en.put("msg.required_field", "This field is required");
         en.put("msg.session_expired", "Session expired, please login again");
+        en.put("msg.warning", "Warning");
+
+        // Warnings and notifications
+        en.put("warning.message_sent", "Message sent successfully");
+        en.put("warning.message_updated", "Messages updated");
+        en.put("warning.select_recipient", "Please select a recipient");
 
         // Professor
         en.put("professor.dashboard", "Professor Dashboard");
@@ -645,39 +773,42 @@ public class LanguageManager {
         if (key == null || key.trim().isEmpty()) {
             return "";
         }
-        
+
         try {
             Map<String, String> langMap = translations.get(currentLanguage.getCode());
             if (langMap != null && langMap.containsKey(key)) {
                 return langMap.get(key);
             }
-            
+
             // Fallback to English if translation not found
             Map<String, String> englishMap = translations.get("en");
             if (englishMap != null && englishMap.containsKey(key)) {
                 return englishMap.get(key);
             }
-            
-            return key; // Return key as last resort
+
+            // Return the key itself as a last resort (helps in debugging)
+            System.out.println("⚠ Translation missing for key: " + key);
+            return "[" + key + "]";
         } catch (Exception e) {
-            System.err.println("Error getting translation for key: " + key + " - " + e.getMessage());
+            System.err.println("⚠ Error getting translation for key: " + key + " - " + e.getMessage());
             return key;
         }
     }
 
     public String get(String key, String defaultValue) {
         String value = get(key);
-        return value.equals(key) ? defaultValue : value;
+        return value.startsWith("[") ? defaultValue : value;
     }
 
     public void setLanguage(Language language) {
         if (language == null) {
             throw new IllegalArgumentException("Language cannot be null");
         }
-        
+
         if (this.currentLanguage != language) {
             this.currentLanguage = language;
             notifyLanguageChange();
+            System.out.println("✓ Language changed to: " + language.getName());
         }
     }
 
@@ -688,6 +819,7 @@ public class LanguageManager {
                 return;
             }
         }
+        System.err.println("⚠ Unknown language code: " + languageCode);
         throw new IllegalArgumentException("Unknown language code: " + languageCode);
     }
 
@@ -698,7 +830,7 @@ public class LanguageManager {
                     component.updateText(this);
                 }
             } catch (Exception e) {
-                System.err.println("Error updating component text: " + e.getMessage());
+                System.err.println("⚠ Error updating component text: " + e.getMessage());
             }
         }
     }
@@ -719,106 +851,62 @@ public class LanguageManager {
         return currentLanguage.getLocale();
     }
 
-    /**
-     * صياغة التاريخ بطريقة حديثة وآمنة
-     */
     public String getFormattedDate(Date date) {
         if (date == null) {
             return "";
         }
-        
+
         try {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd", getCurrentLocale());
             return formatter.format(date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
         } catch (Exception e) {
-            System.err.println("Error formatting date: " + e.getMessage());
-            // استخدام بديل بسيط بدلاً من الطرق المهملة
+            System.err.println("⚠ Error formatting date: " + e.getMessage());
             return String.format("%tY-%tm-%td", date, date, date);
         }
     }
 
-    // إزالة الكلاس الداخلي UTF8Control واستبداله بطريقة أبسط
-    private void loadExternalTranslations() {
-        for (Language lang : Language.values()) {
-            try {
-                String bundleName = "messages_" + lang.getCode();
-                ResourceBundle bundle = ResourceBundle.getBundle(bundleName, lang.getLocale());
-                
-                Map<String, String> externalTranslations = new HashMap<>();
-                Enumeration<String> keys = bundle.getKeys();
-                while (keys.hasMoreElements()) {
-                    String key = keys.nextElement();
-                    try {
-                        externalTranslations.put(key, bundle.getString(key));
-                    } catch (Exception e) {
-                        System.err.println("Error loading key '" + key + "' for language " + lang.getName());
-                    }
-                }
-                
-                Map<String, String> existing = translations.get(lang.getCode());
-                if (existing != null) {
-                    existing.putAll(externalTranslations);
-                }
-                
-            } catch (MissingResourceException e) {
-                // تجاهل - الملفات الخارجية اختيارية
-            } catch (Exception e) {
-                System.err.println("Error loading external translations for " + lang.getName() + ": " + e.getMessage());
-            }
-        }
-    }
-
-    /**
-     * صياغة الرقم بطريقة آمنة وحديثة
-     */
     public String getFormattedNumber(Number number) {
         if (number == null) {
             return "0";
         }
-        
+
         try {
             NumberFormat nf = NumberFormat.getNumberInstance(currentLanguage.getLocale());
             nf.setMinimumFractionDigits(2);
             nf.setMaximumFractionDigits(2);
             return nf.format(number);
         } catch (Exception e) {
-            System.err.println("Error formatting number: " + e.getMessage());
+            System.err.println("⚠ Error formatting number: " + e.getMessage());
             return String.valueOf(number);
         }
     }
 
-    /**
-     * الحصول على صيغة العملة
-     */
     public String getFormattedCurrency(Number amount) {
         if (amount == null) {
             return "0";
         }
-        
+
         try {
             NumberFormat nf = NumberFormat.getCurrencyInstance(currentLanguage.getLocale());
             return nf.format(amount);
         } catch (Exception e) {
-            System.err.println("Error formatting currency: " + e.getMessage());
+            System.err.println("⚠ Error formatting currency: " + e.getMessage());
             return getFormattedNumber(amount);
         }
     }
 
-    /**
-     * إعادة تحميل الترجمات (مفيد في وقت التشغيل)
-     */
     public void reloadTranslations() {
         translations.clear();
         loadAllTranslations();
         notifyLanguageChange();
+        System.out.println("✓ Translations reloaded");
     }
 
-    /**
-     * التحقق من وجود ترجمة لمفتاح معين
-     */
     public boolean hasTranslation(String key) {
-        if (key == null) return false;
-        
+        if (key == null) {
+            return false;
+        }
+
         for (Map<String, String> langMap : translations.values()) {
             if (langMap.containsKey(key)) {
                 return true;
@@ -827,32 +915,38 @@ public class LanguageManager {
         return false;
     }
 
-    /**
-     * إضافة ترجمة مخصصة في وقت التشغيل
-     */
     public void addCustomTranslation(String languageCode, String key, String value) {
         if (languageCode == null || key == null || value == null) {
             throw new IllegalArgumentException("Parameters cannot be null");
         }
-        
+
         translations.computeIfAbsent(languageCode, k -> new HashMap<>()).put(key, value);
-        
-        // إذا كانت اللغة الحالية، قم بتحديث الواجهة
+
         if (currentLanguage.getCode().equals(languageCode)) {
             notifyLanguageChange();
         }
+        
+        System.out.println("✓ Custom translation added: " + key + " = " + value + " for language: " + languageCode);
     }
 
-    /**
-     * فئة مساعدة لتحميل ملفات UTF-8
-     */
+    public void printAvailableTranslations() {
+        System.out.println("\n=== Available Translations ===");
+        for (Language lang : Language.values()) {
+            Map<String, String> langMap = translations.get(lang.getCode());
+            if (langMap != null) {
+                System.out.println("\n" + lang.getName() + " (" + lang.getCode() + "): " + langMap.size() + " entries");
+            }
+        }
+        System.out.println("=============================\n");
+    }
+
     private static class UTF8Control extends ResourceBundle.Control {
         @Override
         public ResourceBundle newBundle(String baseName, Locale locale, String format, ClassLoader loader, boolean reload)
                 throws IllegalAccessException, InstantiationException, IOException {
             String bundleName = toBundleName(baseName, locale);
             String resourceName = toResourceName(bundleName, "properties");
-            
+
             try (InputStream stream = loader.getResourceAsStream(resourceName)) {
                 if (stream != null) {
                     try (InputStreamReader reader = new InputStreamReader(stream, "UTF-8")) {
@@ -864,11 +958,8 @@ public class LanguageManager {
         }
     }
 
-    /**
-     * تنظيف الموارد
-     */
     public void cleanup() {
         translatableComponents.clear();
-        // لا نمسح الترجمات الأساسية
+        System.out.println("✓ LanguageManager resources cleaned up");
     }
 }

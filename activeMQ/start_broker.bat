@@ -1,68 +1,69 @@
 @echo off
+chcp 65001 > nul
 REM ================================================
-REM سكريبت تشغيل ActiveMQ Broker للنظام الجامعي
-REM جامعة ابن خلدون - تيارت
+REM ActiveMQ Broker Startup Script for University System
+REM Ibn Khaldoun University - Tiaret
 REM ================================================
 
-title ActiveMQ Broker - جامعة ابن خلدون
+title ActiveMQ Broker - University System
 color 0A
 echo.
 
 echo ================================================
-echo   🚀  تشغيل ActiveMQ Broker للنظام الجامعي
-echo   📍  جامعة ابن خلدون - تيارت
+echo   🚀  Starting ActiveMQ Broker for University System
+echo   📍  Ibn Khaldoun University - Tiaret
 echo   📅  %date% %time%
 echo ================================================
 echo.
 
-REM التحقق من تثبيت ActiveMQ
+REM Check if ActiveMQ is installed
 set ACTIVEMQ_HOME=C:\apache-activemq-6.1.3
 
 if not exist "%ACTIVEMQ_HOME%\bin\activemq.bat" (
-    echo ❌  لم يتم العثور على ActiveMQ في المسار: %ACTIVEMQ_HOME%
+    echo ❌  ActiveMQ not found at: %ACTIVEMQ_HOME%
     echo.
-    echo 📋  خطوات التثبيت:
-    echo    1. حمل ActiveMQ 6.1.3 من: https://activemq.apache.org/
-    echo    2. فك الضغط في C:\
-    echo    3. تأكد من أن المسار هو: C:\apache-activemq-6.1.3
+    echo 📋  Installation Steps:
+    echo    1. Download ActiveMQ 6.1.3 from: https://activemq.apache.org/
+    echo    2. Extract to C:\
+    echo    3. Make sure path is: C:\apache-activemq-6.1.3
     echo.
     pause
     exit /b 1
 )
 
-echo ✅  تم العثور على ActiveMQ في: %ACTIVEMQ_HOME%
+echo ✅  Found ActiveMQ at: %ACTIVEMQ_HOME%
 echo.
 
-REM التحقق من تشغيل Broker
-echo 🔍  التحقق من حالة Broker...
+REM Check if Broker is already running
+echo 🔍  Checking Broker status...
 netstat -an | findstr ":61616" > nul
 if %errorlevel% equ 0 (
-    echo ⚠️  Broker يعمل بالفعل على المنفذ 61616
+    echo ⚠️  Broker already running on port 61616
     echo.
     goto :MENU
 ) else (
-    echo ✅  Broker غير نشط، يمكن البدء
+    echo ✅  Broker is not active, ready to start
     echo.
 )
 
-REM القائمة الرئيسية
+REM Main Menu
 :MENU
 echo ================================================
-echo 📋  قائمة التحكم في ActiveMQ Broker:
+echo 📋  ActiveMQ Broker Control Menu:
 echo ================================================
 echo.
-echo    1. ▶️   تشغيل Broker
-echo    2. ⏸️   إيقاف Broker مؤقتاً
-echo    3. ⏹️   إيقاف Broker نهائياً
-echo    4. 🔄   إعادة تشغيل Broker
-echo    5. 📊   عرض حالة Broker
-echo    6. 🌐   فتح واجهة الإدارة (Web Console)
-echo    7. 📝   عرض سجلات Broker
-echo    8. 🧹   تنظيف بيانات Broker
-echo    9. ⚙️   عرض إعدادات النظام
-echo    0. 🚪   خروج
+echo    1. ▶️   Start Broker
+echo    2. ⏸️   Pause Broker
+echo    3. ⏹️   Stop Broker
+echo    4. 🔄   Restart Broker
+echo    5. 📊   Show Broker Status
+echo    6. 🌐   Open Web Console
+echo    7. 📝   View Logs
+echo    8. 🧹   Clean Broker Data
+echo    9. ⚙️   Show System Info
+echo    0. 🚪   Exit
 echo.
-set /p choice="📝  اختر خياراً [0-9]: "
+set /p choice="📝  Choose option [0-9]: "
 
 if "%choice%"=="1" goto START_BROKER
 if "%choice%"=="2" goto PAUSE_BROKER
@@ -75,26 +76,26 @@ if "%choice%"=="8" goto CLEAN_DATA
 if "%choice%"=="9" goto SYSTEM_INFO
 if "%choice%"=="0" goto EXIT
 
-echo ❌  خيار غير صحيح، حاول مرة أخرى
+echo ❌  Invalid option, try again
 echo.
 goto MENU
 
 REM ================================================
-REM تشغيل Broker
+REM Start Broker
 REM ================================================
 :START_BROKER
 echo.
-echo 🔧  جاري تشغيل ActiveMQ Broker...
+echo 🔧  Starting ActiveMQ Broker...
 echo.
 
-REM استخدام ملف الإعدادات المخصص
+REM Use custom configuration file
 set ACTIVEMQ_CONFIG=%CD%\activemq.xml
 if exist "%ACTIVEMQ_CONFIG%" (
-    echo 📁  استخدام ملف الإعدادات المخصص: %ACTIVEMQ_CONFIG%
+    echo 📁  Using custom configuration: %ACTIVEMQ_CONFIG%
     copy "%ACTIVEMQ_CONFIG%" "%ACTIVEMQ_HOME%\conf\activemq-university.xml" > nul
     "%ACTIVEMQ_HOME%\bin\activemq" start xbean:"%ACTIVEMQ_HOME%\conf\activemq-university.xml"
 ) else (
-    echo ℹ️   استخدام الإعدادات الافتراضية
+    echo ℹ️   Using default configuration
     "%ACTIVEMQ_HOME%\bin\activemq" start
 )
 
@@ -104,22 +105,22 @@ call :CHECK_STATUS
 goto MENU
 
 REM ================================================
-REM إيقاف Broker مؤقتاً
+REM Pause Broker
 REM ================================================
 :PAUSE_BROKER
 echo.
-echo ⏸️  جاري إيقاف Broker مؤقتاً...
+echo ⏸️  Pausing Broker...
 "%ACTIVEMQ_HOME%\bin\activemq" pause
 echo.
 call :CHECK_STATUS
 goto MENU
 
 REM ================================================
-REM إيقاف Broker نهائياً
+REM Stop Broker
 REM ================================================
 :STOP_BROKER
 echo.
-echo ⏹️  جاري إيقاف Broker...
+echo ⏹️  Stopping Broker...
 "%ACTIVEMQ_HOME%\bin\activemq" stop
 timeout /t 5 /nobreak > nul
 echo.
@@ -127,11 +128,11 @@ call :CHECK_STATUS
 goto MENU
 
 REM ================================================
-REM إعادة تشغيل Broker
+REM Restart Broker
 REM ================================================
 :RESTART_BROKER
 echo.
-echo 🔄  جاري إعادة تشغيل Broker...
+echo 🔄  Restarting Broker...
 "%ACTIVEMQ_HOME%\bin\activemq" stop
 timeout /t 3 /nobreak > nul
 "%ACTIVEMQ_HOME%\bin\activemq" start
@@ -141,93 +142,93 @@ call :CHECK_STATUS
 goto MENU
 
 REM ================================================
-REM عرض حالة Broker
+REM Show Broker Status
 REM ================================================
 :STATUS_BROKER
 echo.
-echo 📊  حالة ActiveMQ Broker:
+echo 📊  ActiveMQ Broker Status:
 echo.
 call :CHECK_STATUS
 echo.
 goto MENU
 
 REM ================================================
-REM فتح واجهة الإدارة
+REM Open Web Console
 REM ================================================
 :OPEN_CONSOLE
 echo.
-echo 🌐  فتح واجهة إدارة ActiveMQ...
+echo 🌐  Opening ActiveMQ Management Console...
 start "" "http://localhost:8161/admin"
-echo 📋  معلومات الدخول:
-echo     👤  اسم المستخدم: admin
-echo     🔑  كلمة المرور: admin
+echo 📋  Login Information:
+echo     👤  Username: admin
+echo     🔑  Password: admin
 echo.
 goto MENU
 
 REM ================================================
-REM عرض السجلات
+REM View Logs
 REM ================================================
 :VIEW_LOGS
 echo.
-echo 📝  عرض سجلات ActiveMQ:
+echo 📝  Viewing ActiveMQ Logs:
 echo.
 if exist "%ACTIVEMQ_HOME%\data\activemq.log" (
-    echo 📁  الملف: %ACTIVEMQ_HOME%\data\activemq.log
+    echo 📁  File: %ACTIVEMQ_HOME%\data\activemq.log
     echo.
-    echo آخر 20 سطراً من السجل:
+    echo Last 20 lines of log:
     echo ================================================
-    tail -n 20 "%ACTIVEMQ_HOME%\data\activemq.log"
+    powershell -Command "Get-Content '%ACTIVEMQ_HOME%\data\activemq.log' -Tail 20"
 ) else (
-    echo ❌  لم يتم العثور على ملف السجلات
+    echo ❌  Log file not found
 )
 echo.
 echo.
 goto MENU
 
 REM ================================================
-REM تنظيف بيانات Broker
+REM Clean Broker Data
 REM ================================================
 :CLEAN_DATA
 echo.
-echo ⚠️  ⚠️  ⚠️  تحذير: هذه العملية ستحذف جميع البيانات
+echo ⚠️  ⚠️  ⚠️  WARNING: This will delete all broker data
 echo.
-set /p confirm="هل أنت متأكد؟ اكتب 'نعم' للمواصلة: "
-if not "%confirm%"=="نعم" (
-    echo ❌  تم الإلغاء
+set /p confirm="Are you sure? Type 'yes' to continue: "
+if not "%confirm%"=="yes" (
+    echo ❌  Operation cancelled
     goto MENU
 )
 
 echo.
-echo 🧹  جاري تنظيف بيانات Broker...
+echo 🧹  Cleaning Broker data...
 if exist "%ACTIVEMQ_HOME%\data\kahadb" (
     rmdir /s /q "%ACTIVEMQ_HOME%\data\kahadb"
-    echo ✅  تم حذف مجلد kahadb
+    echo ✅  Deleted kahadb folder
 )
 if exist "%ACTIVEMQ_HOME%\data\activemq.log" (
     del "%ACTIVEMQ_HOME%\data\activemq.log"
-    echo ✅  تم حذف ملف السجلات
+    echo ✅  Deleted log file
 )
 echo.
-echo 📋  للبدء من جديد، قم بإعادة تشغيل Broker
+echo 📋  Restart Broker to start fresh
 echo.
 goto MENU
 
 REM ================================================
-REM عرض إعدادات النظام
+REM Show System Information
 REM ================================================
 :SYSTEM_INFO
 echo.
-echo ⚙️  إعدادات النظام:
+echo ⚙️  System Information:
 echo ================================================
 echo.
-echo 📍  مسار ActiveMQ: %ACTIVEMQ_HOME%
-echo 🌐  رابط الإدارة: http://localhost:8161
-echo 🔌  منفذ Broker: 61616
-echo 🔌  منفذ إضافي: 61617
-echo 👤  مستخدم Admin: admin
-echo 🔑  كلمة مرور Admin: admin
+echo 📍  ActiveMQ Path: %ACTIVEMQ_HOME%
+echo 🌐  Management URL: http://localhost:8161
+echo 🔌  Broker Port: 61616
+echo 🔌  Additional Port: 61617
+echo 👤  Admin User: admin
+echo 🔑  Admin Password: admin
 echo.
-echo 📁  الوجهات المخصصة للنظام:
+echo 📁  Custom Destinations for University System:
 echo    • UNIV.SYSTEM.ALERTS
 echo    • UNIV.ADMIN.NOTIFICATIONS
 echo    • UNIV.PROFESSOR.BROADCAST
@@ -237,34 +238,34 @@ echo.
 goto MENU
 
 REM ================================================
-REM فحص حالة Broker
+REM Check Broker Status
 REM ================================================
 :CHECK_STATUS
-echo 📡  فحص منفذ 61616...
+echo 📡  Checking port 61616...
 netstat -an | findstr ":61616" > nul
 if %errorlevel% equ 0 (
-    echo ✅  Broker يعمل على localhost:61616
-    echo 🔗  يمكن الاتصال عبر: tcp://localhost:61616
+    echo ✅  Broker running on localhost:61616
+    echo 🔗  Connect using: tcp://localhost:61616
 ) else (
-    echo ❌  Broker غير نشط
+    echo ❌  Broker not active
 )
 echo.
-echo 📡  فحص منفذ 8161 (الواجهة)...
+echo 📡  Checking port 8161 (Web Console)...
 netstat -an | findstr ":8161" > nul
 if %errorlevel% equ 0 (
-    echo ✅  واجهة الويب تعمل على http://localhost:8161
+    echo ✅  Web Console running on http://localhost:8161
 ) else (
-    echo ❌  واجهة الويب غير نشطة
+    echo ❌  Web Console not active
 )
 goto :EOF
 
 REM ================================================
-REM الخروج
+REM Exit
 REM ================================================
 :EXIT
 echo.
-echo شكراً لاستخدامك نظام الرسائل الجامعي
-echo جامعة ابن خلدون - تيارت
+echo Thank you for using University Messaging System
+echo Ibn Khaldoun University - Tiaret
 echo.
 pause
 exit /b 0

@@ -3,6 +3,8 @@ package com.university.messaging;
 import com.university.controller.MessageController;
 import jakarta.jms.JMSException;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class MessagingDemo {
     
@@ -38,20 +40,24 @@ public class MessagingDemo {
     }
     
     private static void testMessageManager() throws JMSException {
-        System.out.println("\n🔧 1. اختبار MessageManager:");
-        
-        MessageManager manager = MessageManager.getInstance();
-        
-        // التهيئة
-        manager.initialize();
-        System.out.println("   ✓ تم تهيئة MessageManager");
-        
-        // اختبار الجلسة
-        if (manager.getSession() != null) {
-            System.out.println("   ✓ جلسة JMS نشطة");
+        try {
+            System.out.println("\n🔧 1. اختبار MessageManager:");
+            
+            MessageManager manager = MessageManager.getInstance();
+            
+            // التهيئة
+            manager.initialize();
+            System.out.println("   ✓ تم تهيئة MessageManager");
+            
+            // اختبار الجلسة
+            if (manager.getSession() != null) {
+                System.out.println("   ✓ جلسة JMS نشطة");
+            }
+            
+            System.out.println("   ✅ اختبار MessageManager اكتمل");
+        } catch (javax.jms.JMSException ex) {
+            Logger.getLogger(MessagingDemo.class.getName()).log(Level.SEVERE, null, ex);
         }
-        
-        System.out.println("   ✅ اختبار MessageManager اكتمل");
     }
     
     private static void testStudentServices() throws JMSException {

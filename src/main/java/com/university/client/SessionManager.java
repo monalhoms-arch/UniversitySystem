@@ -311,15 +311,15 @@ public class SessionManager {
         return userRole;
     }
 
-    public int getCurrentUserId() {
+    public Integer getCurrentUserId() {
         return currentUserId;
     }
 
-    public int getCurrentStudentId() {
+    public Integer getCurrentStudentId() {
         return currentStudentId;
     }
 
-    public int getCurrentProfessorId() {
+    public Integer getCurrentProfessorId() {
         return currentProfessorId;
     }
 
@@ -333,6 +333,92 @@ public class SessionManager {
 
     public boolean isSessionActive() {
         return sessionActive.get();
+    }
+
+    // في class SessionManager، أضف هذه الدوال:
+    /**
+     * تحديث اسم المستخدم الحالي
+     */
+    public boolean setCurrentUserName(String userName) {
+        if (userName == null || userName.trim().isEmpty()) {
+            return false;
+        }
+
+        try {
+            this.currentUserName = userName.trim();
+
+            // تخزين في بيانات الجلسة أيضاً
+            setSessionData("userName", this.currentUserName);
+
+            System.out.println("✓ تم تحديث اسم المستخدم إلى: " + this.currentUserName);
+            return true;
+
+        } catch (Exception e) {
+            System.err.println("✗ فشل في تحديث اسم المستخدم: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * تحديث بيانات المستخدم
+     */
+    public boolean updateUserData(Map<String, Object> userData) {
+        if (userData == null || userData.isEmpty()) {
+            return false;
+        }
+
+        try {
+            // تحديث الحقول الأساسية إذا كانت موجودة
+            if (userData.containsKey("fullName")) {
+                setCurrentUserName((String) userData.get("fullName"));
+            }
+
+            if (userData.containsKey("username") && userData.get("username") instanceof String) {
+                this.currentUser = (String) userData.get("username");
+            }
+
+            if (userData.containsKey("role") && userData.get("role") instanceof String) {
+                this.userRole = (String) userData.get("role");
+            }
+
+            // تحديث الأرقام
+            if (userData.containsKey("userId")) {
+                this.currentUserId = safeGetInt(userData, "userId");
+            }
+
+            if (userData.containsKey("studentId")) {
+                this.currentStudentId = safeGetInt(userData, "studentId");
+            }
+
+            if (userData.containsKey("professorId")) {
+                this.currentProfessorId = safeGetInt(userData, "professorId");
+            }
+
+            // تخزين جميع البيانات في الجلسة
+            for (Map.Entry<String, Object> entry : userData.entrySet()) {
+                setSessionData(entry.getKey(), entry.getValue());
+            }
+
+            // تحديث وقت النشاط
+            updateActivity();
+
+            System.out.println("✓ تم تحديث بيانات المستخدم: " + userData.keySet());
+            return true;
+
+        } catch (Exception e) {
+            System.err.println("✗ فشل في تحديث بيانات المستخدم: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * الحصول على اسم المستخدم الكامل أو اسم المستخدم
+     */
+    public String getDisplayName() {
+        if (currentUserName != null && !currentUserName.trim().isEmpty()) {
+            return currentUserName;
+        }
+        return currentUser != null ? currentUser : "مستخدم";
     }
 
     /**

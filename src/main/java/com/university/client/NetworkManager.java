@@ -185,7 +185,6 @@ public class NetworkManager {
      * معالجة رد الخادم مع التعامل مع الردود بدون معرف
      */
     private void processServerResponse(Map<String, Object> response) {
-        // محاولة استخراج معرف الطلب بطرق مختلفة
         Integer requestId = extractRequestId(response);
 
         if (requestId != null) {
@@ -199,7 +198,6 @@ public class NetworkManager {
             }
         } else {
             System.err.println("رد بدون معرف طلب صالح: " + response);
-            // محاولة ربطه بآخر طلب معلق
             handleResponseWithoutRequestId(response);
         }
     }
@@ -208,20 +206,16 @@ public class NetworkManager {
      * التعامل مع الردود التي لا تحتوي على requestId
      */
     private void handleResponseWithoutRequestId(Map<String, Object> response) {
-        // إذا كان الرد يحتوي على حالة خطأ، يمكن أن يكون رداً على آخر طلب
         Object status = response.get("status");
 
         if ("ERROR".equals(status) || "SUCCESS".equals(status)) {
-            // البحث عن آخر طلب معلق لم يستلم رداً بعد
             if (!pendingRequests.isEmpty()) {
-                // الحصول على آخر طلب (أعلى requestId)
                 Integer lastRequestId = Collections.max(pendingRequests.keySet());
                 CompletableFuture<Map<String, Object>> future = pendingRequests.remove(lastRequestId);
 
                 if (future != null) {
-                    // إضافة requestId للرد لتجنب الأخطاء في الكود الذي يتوقع وجوده
                     response.put("requestId", lastRequestId);
-                    response.put("inferredRequestId", true); // علامة أن المعرف مستنتج
+                    response.put("inferredRequestId", true);
 
                     future.complete(response);
                     System.out.println("✓ تم استنتاج رد للطلب: " + lastRequestId + " من الرد بدون معرف");
@@ -237,7 +231,6 @@ public class NetworkManager {
      * استخراج معرف الطلب من الرد بطرق متعددة
      */
     private Integer extractRequestId(Map<String, Object> response) {
-        // المحاولة الأولى: الحقل requestId مباشرة
         Object requestIdObj = response.get("requestId");
         if (requestIdObj instanceof Integer) {
             return (Integer) requestIdObj;
@@ -249,13 +242,11 @@ public class NetworkManager {
             }
         }
 
-        // المحاولة الثانية: الحقل id
         Object idObj = response.get("id");
         if (idObj instanceof Integer) {
             return (Integer) idObj;
         }
 
-        // المحاولة الثالثة: البحث في أي حقل رقمي
         for (Map.Entry<String, Object> entry : response.entrySet()) {
             if (entry.getValue() instanceof Integer) {
                 String key = entry.getKey().toLowerCase();
@@ -272,14 +263,11 @@ public class NetworkManager {
      * التعامل مع الردود غير المعروفة
      */
     private void handleUnknownResponse(Map<String, Object> response) {
-        // إذا كان الرد يحتوي على حالة خطأ، يمكن معالجته بشكل عام
         Object status = response.get("status");
         if ("ERROR".equals(status) || "UNAUTHORIZED".equals(status)) {
             System.err.println("خطأ عام من الخادم: " + response.get("message"));
-            // يمكن إضافة معالجة للأخطاء العامة هنا
         }
 
-        // إذا كان الرد يحتوي على إجراء، يمكن معالجته
         Object action = response.get("action");
         if (action instanceof String) {
             System.out.println("رد غير مطلوب للإجراء: " + action);
@@ -300,7 +288,6 @@ public class NetworkManager {
                 connected = false;
                 System.err.println("فقد الاتصال بالخادم");
 
-                // إكمال جميع الطلبات المعلقة بخطأ
                 for (Map.Entry<Integer, CompletableFuture<Map<String, Object>>> entry : pendingRequests.entrySet()) {
                     Map<String, Object> errorResponse = createErrorResponse("فقد الاتصال بالخادم");
                     entry.getValue().complete(errorResponse);
@@ -377,7 +364,8 @@ public class NetworkManager {
         }
     }
 
-    // دوال مساعدة للطلبات الشائعة
+    // ========== دوال الطلبات الأساسية ==========
+    
     public CompletableFuture<Map<String, Object>> login(String username, String password) {
         Map<String, Object> data = new HashMap<>();
         data.put("username", username);
@@ -387,6 +375,15 @@ public class NetworkManager {
 
     public CompletableFuture<Map<String, Object>> logout() {
         return sendRequest("LOGOUT", new HashMap<>());
+    }
+
+    /**
+     * جلب معلومات المستخدم
+     */
+    public CompletableFuture<Map<String, Object>> getUserInfo(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_USER_INFO", data);
     }
 
     public CompletableFuture<Map<String, Object>> getStudentGrades(int studentId) {
@@ -407,14 +404,239 @@ public class NetworkManager {
         return sendRequest("GET_ATTENDANCE", data);
     }
 
+    /**
+     * جلب معلومات الطالب (مرادف لـ getUserInfo للتوافق)
+     */
     public CompletableFuture<Map<String, Object>> getStudentInfo(int studentId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("studentId", studentId);
-        return sendRequest("GET_STUDENT_INFO", data);
+        return getUserInfo(studentId);
     }
 
     public CompletableFuture<Map<String, Object>> getProfile() {
         return sendRequest("GET_PROFILE", new HashMap<>());
+    }
+
+    // ========== دوال الرسائل ==========
+    
+    public CompletableFuture<Map<String, Object>> getInbox(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_INBOX", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getSentMessages(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_SENT_MESSAGES", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getAnnouncements(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_ANNOUNCEMENTS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> sendMessage(int senderId, String recipient, 
+            String subject, String content) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("senderId", senderId);
+        data.put("recipient", recipient);
+        data.put("subject", subject);
+        data.put("content", content);
+        return sendRequest("SEND_MESSAGE", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> markMessageAsRead(int userId, int messageId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        data.put("messageId", messageId);
+        return sendRequest("MARK_MESSAGE_READ", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> deleteMessage(int userId, List<Integer> messageIds) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        data.put("messageIds", messageIds);
+        return sendRequest("DELETE_MESSAGE", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getMessageStats(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_MESSAGE_STATS", data);
+    }
+
+    // ========== دوال الأساتذة ==========
+    
+    public CompletableFuture<Map<String, Object>> getProfessorStats(int professorId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("professorId", professorId);
+        return sendRequest("GET_PROFESSOR_STATS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getProfessorCourses(int professorId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("professorId", professorId);
+        return sendRequest("GET_PROFESSOR_COURSES", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getProfessorStudents(int professorId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("professorId", professorId);
+        return sendRequest("GET_PROFESSOR_STUDENTS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> updateStudentGrade(int professorId, 
+            int studentId, String courseCode, Map<String, Object> grades) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("professorId", professorId);
+        data.put("studentId", studentId);
+        data.put("courseCode", courseCode);
+        data.put("grades", grades);
+        return sendRequest("UPDATE_STUDENT_GRADE", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> markAttendance(int professorId, 
+            int studentId, String courseCode, String date, String status) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("professorId", professorId);
+        data.put("studentId", studentId);
+        data.put("courseCode", courseCode);
+        data.put("date", date);
+        data.put("status", status);
+        return sendRequest("MARK_ATTENDANCE", data);
+    }
+
+    // ========== دوال المدير ==========
+    
+    public CompletableFuture<Map<String, Object>> getAllUsers(int adminId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        return sendRequest("GET_ALL_USERS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> addUser(int adminId, Map<String, Object> userData) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        data.put("userData", userData);
+        return sendRequest("ADD_USER", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> updateUser(int adminId, int userId, 
+            Map<String, Object> userData) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        data.put("userId", userId);
+        data.put("userData", userData);
+        return sendRequest("UPDATE_USER", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> deleteUser(int adminId, int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        data.put("userId", userId);
+        return sendRequest("DELETE_USER", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getSystemStats() {
+        return sendRequest("GET_SYSTEM_STATS", new HashMap<>());
+    }
+
+    // ========== دوال المواد ==========
+    
+    public CompletableFuture<Map<String, Object>> getCourses() {
+        return sendRequest("GET_COURSES", new HashMap<>());
+    }
+
+    public CompletableFuture<Map<String, Object>> getStudentCourses(int studentId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("studentId", studentId);
+        return sendRequest("GET_STUDENT_COURSES", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> addCourse(int adminId, Map<String, Object> courseData) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        data.put("courseData", courseData);
+        return sendRequest("ADD_COURSE", data);
+    }
+
+    // ========== دوال التقارير ==========
+    
+    public CompletableFuture<Map<String, Object>> generateReport(String reportType, 
+            Map<String, Object> parameters) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("reportType", reportType);
+        data.put("parameters", parameters);
+        return sendRequest("GENERATE_REPORT", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> exportData(String exportType, 
+            Map<String, Object> dataToExport) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("exportType", exportType);
+        data.put("dataToExport", dataToExport);
+        return sendRequest("EXPORT_DATA", data);
+    }
+
+    // ========== دوال الإعدادات ==========
+    
+    public CompletableFuture<Map<String, Object>> getSystemSettings() {
+        return sendRequest("GET_SYSTEM_SETTINGS", new HashMap<>());
+    }
+
+    public CompletableFuture<Map<String, Object>> updateSystemSettings(int adminId, 
+            Map<String, Object> settings) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        data.put("settings", settings);
+        return sendRequest("UPDATE_SYSTEM_SETTINGS", data);
+    }
+
+    // ========== دوال البحث ==========
+    
+    public CompletableFuture<Map<String, Object>> searchUsers(String query) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("query", query);
+        return sendRequest("SEARCH_USERS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> searchCourses(String query) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("query", query);
+        return sendRequest("SEARCH_COURSES", data);
+    }
+
+    // ========== دوال النسخ الاحتياطي ==========
+    
+    public CompletableFuture<Map<String, Object>> createBackup(int adminId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        return sendRequest("CREATE_BACKUP", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> restoreBackup(int adminId, String backupId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("adminId", adminId);
+        data.put("backupId", backupId);
+        return sendRequest("RESTORE_BACKUP", data);
+    }
+
+    // ========== دوال متنوعة ==========
+    
+    public CompletableFuture<Map<String, Object>> getAllRecipients(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_ALL_RECIPIENTS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getConversations(int userId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", userId);
+        return sendRequest("GET_CONVERSATIONS", data);
+    }
+
+    public CompletableFuture<Map<String, Object>> getDepartments() {
+        return sendRequest("GET_DEPARTMENTS", new HashMap<>());
     }
 
     /**

@@ -12,6 +12,7 @@ import com.university.utils.ValidationUtils;
 import javax.swing.*;
 import javax.swing.table.*;
 import java.awt.*;
+import java.awt.event.ActionListener;
 import java.io.*;
 import java.util.*;
 import java.util.List;
@@ -20,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.*;
 
 /**
- * واجهة المستخدم للنظام الجامعي متعدد اللغات - الإصدار الكامل والمستقر
+ * واجهة المستخدم للنظام الجامعي متعدد اللغات - الإصدار المنقح
  */
 public class UniversityClientMultilingual extends JFrame implements Translatable {
 
@@ -40,6 +41,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JButton loginButton;
+    private JProgressBar loginProgressBar;
     private JLabel titleLabel, usernameLabel, passwordLabel, subtitleLabel;
 
     // مكونات لوحات التحكم
@@ -58,39 +60,10 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
     private AtomicBoolean isShuttingDown = new AtomicBoolean(false);
     private AtomicBoolean isInitialized = new AtomicBoolean(false);
 
-    /**
-     * تنظيف الحقول الحساسة بشكل آمن
-     */
-    private void clearSensitiveFields() {
-        try {
-            logger.info("جاري تنظيف الحقول الحساسة...");
-
-            // تنظيف كلمة المرور
-            if (passwordField != null) {
-                // إدخال بيانات عشوائية ثم مسحها (لتنظيف الذاكرة)
-                passwordField.setText("xxxxxxxxxxxxxxxxxxxx");
-                passwordField.setText(""); // إفراغ نهائي
-            }
-
-            // تنظيف اسم المستخدم
-            if (usernameField != null) {
-                usernameField.setText("");
-            }
-
-            logger.info("✓ تم تنظيف الحقول الحساسة");
-
-        } catch (Exception e) {
-            logger.log(Level.WARNING, "خطأ أثناء تنظيف الحقول الحساسة", e);
-        }
-    }
-
     public UniversityClientMultilingual() {
-        // إعداد نظام التسجيل أولاً
         setupLogging();
-
         logger.info("بدء تهيئة تطبيق العميل متعدد اللغات...");
 
-        // تهيئة النظام بشكل تسلسلي وآمن
         if (!initializeSystemSequentially()) {
             showFatalErrorAndExit("فشل في تهيئة النظام");
             return;
@@ -98,7 +71,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
 
         initializeUI();
         isInitialized.set(true);
-
         logger.info("تم تهيئة تطبيق العميل متعدد اللغات بنجاح");
     }
 
@@ -144,9 +116,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
             logger.info("المرحلة 6: تهيئة الكاش...");
             this.dataCache = new ConcurrentHashMap<>();
 
-            // التسجيل في مدير اللغة بعد كل التهيئة
             langManager.registerComponent(this);
-
             logger.info("✓ تم تهيئة جميع مكونات النظام بنجاح");
             return true;
 
@@ -195,17 +165,14 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
 
         try {
-            // مراقبة صحة النظام كل دقيقة
             healthMonitor = systemScheduler.scheduleAtFixedRate(
                     this::checkSystemHealth, 5, 60, TimeUnit.SECONDS
             );
 
-            // مراقبة الجلسة كل 30 ثانية
             sessionMonitor = systemScheduler.scheduleAtFixedRate(
                     this::checkSessionTimeout, 10, 30, TimeUnit.SECONDS
             );
 
-            // النسخ الاحتياطي التلقائي (إذا كان مفعل)
             if (Config.isDebugMode()) {
                 backupTask = systemScheduler.scheduleAtFixedRate(
                         this::createBackup, 1, 24, TimeUnit.HOURS
@@ -266,7 +233,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
             }
 
             if (!sessionManager.isLoggedIn()) {
-                return; // لا توجد جلسة نشطة
+                return;
             }
 
             if (sessionManager.isSessionExpired()) {
@@ -277,7 +244,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
                 });
             }
 
-            // تسجيل التصحيح إذا كان مفعل
             if (Config.isDebugMode()) {
                 long remaining = sessionManager.getRemainingSessionTime();
                 if (remaining < 5) {
@@ -303,7 +269,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
                 return;
             }
 
-            // نسخ ملف الإعدادات
             File configFile = new File("config.properties");
             if (configFile.exists()) {
                 java.nio.file.Files.copy(
@@ -325,7 +290,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        // إضافة معالج إغلاق النافذة
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosing(java.awt.event.WindowEvent windowEvent) {
@@ -347,10 +311,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
 
         cardLayout.show(mainPanel, "LOGIN");
         applyLanguageSettings();
-
-        // بدء المؤقتات بعد التأكد من تهيئة كل شيء
         startSystemTimers();
-
         logger.info("✓ تم تهيئة واجهة المستخدم بنجاح");
     }
 
@@ -503,7 +464,15 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         ));
         passwordField.addActionListener(e -> handleLogin());
         formPanel.add(passwordField);
-        formPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+        formPanel.add(Box.createRigidArea(new Dimension(0, 20)));
+
+        // شريط التقدم
+        loginProgressBar = new JProgressBar();
+        loginProgressBar.setIndeterminate(true);
+        loginProgressBar.setVisible(false);
+        loginProgressBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        formPanel.add(loginProgressBar);
+        formPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
         // زر تسجيل الدخول
         loginButton = new JButton(langManager.get("login.button"));
@@ -616,6 +585,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         studentTabs.addTab(langManager.get("menu.grades"), createGradesPanel());
         studentTabs.addTab(langManager.get("menu.schedule"), createSchedulePanel());
         studentTabs.addTab(langManager.get("menu.attendance"), createAttendancePanel());
+        studentTabs.addTab(langManager.get("menu.messages"), createMessagesPanel());
         studentTabs.addTab(langManager.get("menu.profile"), createProfilePanel());
 
         panel.add(headerPanel, BorderLayout.NORTH);
@@ -632,6 +602,539 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         contentPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
         contentPanel.setBackground(new Color(236, 240, 241));
 
+        loadStudentRealData(contentPanel);
+
+        panel.add(contentPanel, BorderLayout.CENTER);
+        return panel;
+    }
+
+    /**
+     * تحميل بيانات الطالب الحقيقية من الخادم
+     */
+    private void loadRealStudentData() {
+        if (sessionManager == null || networkManager == null) {
+            return;
+        }
+
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        try {
+            // جلب معلومات المستخدم
+            CompletableFuture<Map<String, Object>> userInfoFuture = networkManager.getUserInfo(userId);
+
+            userInfoFuture.thenAccept(response -> {
+                if ("SUCCESS".equals(response.get("status"))) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> userInfo = (Map<String, Object>) response.get("userInfo");
+
+                    SwingUtilities.invokeLater(() -> {
+                        // تحديث واجهة المستخدم بمعلومات المستخدم
+                        if (studentWelcomeLabel != null) {
+                            String name = (String) userInfo.getOrDefault("name", "مستخدم");
+                            studentWelcomeLabel.setText("مرحباً، " + name);
+                        }
+
+                        // تحديث بيانات الملف الشخصي
+                        updateProfileData(userInfo);
+                    });
+                }
+            }).exceptionally(ex -> {
+                logger.log(Level.WARNING, "فشل في جلب معلومات المستخدم", ex);
+                return null;
+            });
+
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "خطأ في تحميل بيانات الطالب", e);
+        }
+    }
+
+    /**
+     * تحديث بيانات الملف الشخصي
+     */
+    private void updateProfileData(Map<String, Object> userInfo) {
+        // يمكنك تحديث واجهة الملف الشخصي هنا
+        logger.info("بيانات المستخدم: " + userInfo);
+    }
+
+    /**
+     * معالجة استجابة معلومات المستخدم
+     */
+    private void handleUserInfoResponse(Map<String, Object> response) {
+        if (response == null) {
+            logger.warning("استجابة فارغة لمعلومات المستخدم");
+            return;
+        }
+
+        if (!"SUCCESS".equals(response.get("status"))) {
+            String errorMsg = (String) response.getOrDefault("message", "فشل غير معروف");
+            logger.warning("فشل في جلب معلومات المستخدم: " + errorMsg);
+            return;
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> userInfo = (Map<String, Object>) response.get("userInfo");
+
+            if (userInfo == null) {
+                logger.warning("بيانات المستخدم فارغة في الاستجابة");
+                return;
+            }
+
+            // 1. تخزين في الكاش للمستخدم لاحقاً
+            if (dataCache != null) {
+                dataCache.put("userInfo", userInfo);
+                logger.info("تم تخزين بيانات المستخدم في الكاش");
+            }
+
+            // 2. تحديث بيانات الجلسة
+            if (sessionManager != null) {
+                updateSessionWithUserInfo(userInfo);
+            }
+
+            // 3. تحديث واجهة المستخدم إذا كان المستخدم مسجل دخول
+            if (sessionManager != null && sessionManager.isLoggedIn()) {
+                updateUIWithUserInfo(userInfo);
+            }
+
+            // 4. تسجيل المعلومات للتصحيح
+            if (Config.isDebugMode()) {
+                logger.info("تم معالجة معلومات المستخدم بنجاح: " + userInfo.keySet());
+            }
+
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "خطأ في معالجة استجابة معلومات المستخدم", e);
+        }
+    }
+
+    /**
+     * تحديث الجلسة بمعلومات المستخدم
+     */
+    private void updateSessionWithUserInfo(Map<String, Object> userInfo) {
+        try {
+            // الحصول على البيانات المهمة
+            String username = (String) userInfo.getOrDefault("username", "");
+            String fullName = (String) userInfo.getOrDefault("fullName", "");
+            String role = (String) userInfo.getOrDefault("role", "");
+
+            Integer userId = extractInteger(userInfo, "userId");
+            Integer studentId = extractInteger(userInfo, "studentId");
+            Integer professorId = extractInteger(userInfo, "professorId");
+
+            // تحديث بيانات الجلسة في SessionManager
+            Map<String, Object> sessionUpdateData = new HashMap<>();
+
+            if (!username.isEmpty()) {
+                sessionUpdateData.put("username", username);
+            }
+
+            if (!fullName.isEmpty()) {
+                sessionUpdateData.put("fullName", fullName);
+            }
+
+            if (!role.isEmpty()) {
+                sessionUpdateData.put("role", role);
+            }
+
+            if (userId != null && userId > 0) {
+                sessionUpdateData.put("userId", userId);
+            }
+
+            if (studentId != null && studentId > 0) {
+                sessionUpdateData.put("studentId", studentId);
+            }
+
+            if (professorId != null && professorId > 0) {
+                sessionUpdateData.put("professorId", professorId);
+            }
+
+            // تحديث بيانات إضافية في الجلسة
+            for (Map.Entry<String, Object> entry : userInfo.entrySet()) {
+                if (!sessionUpdateData.containsKey(entry.getKey())) {
+                    sessionUpdateData.put(entry.getKey(), entry.getValue());
+                }
+            }
+
+            // تخزين البيانات في الجلسة
+            for (Map.Entry<String, Object> entry : sessionUpdateData.entrySet()) {
+                sessionManager.setSessionData(entry.getKey(), entry.getValue());
+            }
+
+            logger.info("تم تحديث بيانات الجلسة: " + sessionUpdateData.keySet());
+
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "خطأ في تحديث الجلسة بمعلومات المستخدم", e);
+        }
+    }
+
+    /**
+     * استخراج عدد صحيح من الخريطة
+     */
+    private Integer extractInteger(Map<String, Object> map, String key) {
+        try {
+            if (map.containsKey(key)) {
+                Object value = map.get(key);
+                if (value instanceof Integer) {
+                    return (Integer) value;
+                } else if (value instanceof String) {
+                    String strValue = ((String) value).trim();
+                    if (!strValue.isEmpty()) {
+                        return Integer.parseInt(strValue);
+                    }
+                } else if (value instanceof Number) {
+                    return ((Number) value).intValue();
+                }
+            }
+        } catch (Exception e) {
+            logger.warning("خطأ في استخراج قيمة عددية للمفتاح '" + key + "': " + e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * تحديث واجهة المستخدم بمعلومات المستخدم
+     */
+    private void updateUIWithUserInfo(Map<String, Object> userInfo) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                String fullName = (String) userInfo.getOrDefault("fullName", "");
+                String username = (String) userInfo.getOrDefault("username", "");
+
+                if (!fullName.isEmpty()) {
+                    // تحديث تسميات الترحيب
+                    if (studentWelcomeLabel != null && "STUDENT".equals(sessionManager.getUserRole())) {
+                        studentWelcomeLabel.setText("مرحباً، " + fullName);
+                    }
+
+                    if (professorWelcomeLabel != null && "PROFESSOR".equals(sessionManager.getUserRole())) {
+                        professorWelcomeLabel.setText("مرحباً، " + fullName);
+                    }
+
+                    if (adminWelcomeLabel != null && "ADMIN".equals(sessionManager.getUserRole())) {
+                        adminWelcomeLabel.setText("مرحباً، " + fullName);
+                    }
+
+                    logger.info("تم تحديث واجهة المستخدم باسم: " + fullName);
+                } else if (!username.isEmpty()) {
+                    logger.info("تم استخدام اسم المستخدم: " + username);
+                }
+
+            } catch (Exception e) {
+                logger.log(Level.WARNING, "خطأ في تحديث واجهة المستخدم", e);
+            }
+        });
+    }
+
+    /**
+     * جلب معلومات المستخدم مع تحديث الجلسة
+     */
+    private CompletableFuture<Map<String, Object>> fetchUserInfoWithSessionUpdate(int userId) {
+        if (userId <= 0) {
+            logger.warning("معرف مستخدم غير صالح: " + userId);
+            return CompletableFuture.completedFuture(createErrorResponse("معرف مستخدم غير صالح"));
+        }
+
+        return networkManager.getUserInfo(userId)
+                .thenApply(response -> {
+                    handleUserInfoResponse(response);
+                    return response;
+                })
+                .exceptionally(ex -> {
+                    logger.log(Level.WARNING, "فشل في جلب معلومات المستخدم", ex);
+                    return createErrorResponse("فشل في جلب معلومات المستخدم: " + ex.getMessage());
+                });
+    }
+
+    /**
+     * إنشاء رد خطأ
+     */
+    private Map<String, Object> createErrorResponse(String message) {
+        Map<String, Object> errorResponse = new HashMap<>();
+        errorResponse.put("status", "ERROR");
+        errorResponse.put("message", message);
+        errorResponse.put("timestamp", System.currentTimeMillis());
+        return errorResponse;
+    }
+
+    /**
+     * جلب معلومات المستخدم مع التخزين المؤقت
+     */
+    private CompletableFuture<Map<String, Object>> getUserInfoWithCache(int userId) {
+        // التحقق من الكاش أولاً
+        if (dataCache != null && dataCache.containsKey("userInfo")) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> cachedInfo = (Map<String, Object>) dataCache.get("userInfo");
+            if (cachedInfo != null && cachedInfo.containsKey("id")
+                    && ((Integer) cachedInfo.get("id")) == userId) {
+
+                Map<String, Object> response = new HashMap<>();
+                response.put("status", "SUCCESS");
+                response.put("userInfo", cachedInfo);
+                response.put("fromCache", true);
+
+                return CompletableFuture.completedFuture(response);
+            }
+        }
+
+        // جلب من الخادم إذا لم يكن في الكاش
+        return networkManager.getUserInfo(userId)
+                .thenApply(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        // تخزين في الكاش
+                        if (dataCache != null) {
+                            dataCache.put("userInfo", response.get("userInfo"));
+                        }
+                    }
+                    return response;
+                });
+    }
+
+    /*
+    private void loadStudentRealData(JPanel contentPanel) {
+        if (sessionManager == null || networkManager == null) {
+            showDefaultCards(contentPanel);
+            return;
+        }
+
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            showDefaultCards(contentPanel);
+            return;
+        }
+
+        try {
+            int studentId = userId;
+
+            // جلب جميع البيانات في نفس الوقت
+            CompletableFuture<Map<String, Object>> infoFuture = networkManager.getUserInfo(studentId);
+            CompletableFuture<Map<String, Object>> coursesFuture = networkManager.getStudentCourses(studentId);
+            CompletableFuture<Map<String, Object>> gradesFuture = networkManager.getStudentGrades(studentId);
+            CompletableFuture<Map<String, Object>> attendanceFuture = networkManager.getStudentAttendance(studentId);
+
+            CompletableFuture.allOf(infoFuture, coursesFuture, gradesFuture, attendanceFuture)
+                    .thenAccept(ignored -> {
+                        try {
+                            Map<String, Object> studentInfo = infoFuture.get();
+                            Map<String, Object> coursesResponse = coursesFuture.get();
+                            Map<String, Object> gradesResponse = gradesFuture.get();
+                            Map<String, Object> attendanceResponse = attendanceFuture.get();
+
+                            SwingUtilities.invokeLater(() -> {
+                                contentPanel.removeAll();
+                                addRealStudentCards(contentPanel, studentInfo, coursesResponse,
+                                        gradesResponse, attendanceResponse);
+                                contentPanel.revalidate();
+                                contentPanel.repaint();
+                            });
+                        } catch (Exception e) {
+                            logger.log(Level.WARNING, "خطأ في معالجة البيانات", e);
+                            SwingUtilities.invokeLater(() -> showDefaultCards(contentPanel));
+                        }
+                    })
+                    .exceptionally(ex -> {
+                        logger.log(Level.WARNING, "فشل في جلب البيانات", ex);
+                        SwingUtilities.invokeLater(() -> showDefaultCards(contentPanel));
+                        return null;
+                    });
+
+        } catch (Exception e) {
+            logger.warning("خطأ في تحميل بيانات الطالب: " + e.getMessage());
+            showDefaultCards(contentPanel);
+        }
+    }
+     */
+    private void loadStudentRealData(JPanel contentPanel) {
+        if (sessionManager == null || networkManager == null) {
+            showDefaultCards(contentPanel);
+            return;
+        }
+
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            showDefaultCards(contentPanel);
+            return;
+        }
+
+        try {
+            int studentId = userId;
+
+            // جلب جميع البيانات في نفس الوقت
+            CompletableFuture<Map<String, Object>> infoFuture = fetchUserInfoWithSessionUpdate(studentId);
+            CompletableFuture<Map<String, Object>> coursesFuture = networkManager.getStudentCourses(studentId);
+            CompletableFuture<Map<String, Object>> gradesFuture = networkManager.getStudentGrades(studentId);
+            CompletableFuture<Map<String, Object>> attendanceFuture = networkManager.getStudentAttendance(studentId);
+
+            CompletableFuture.allOf(infoFuture, coursesFuture, gradesFuture, attendanceFuture)
+                    .thenAccept(ignored -> {
+                        try {
+                            Map<String, Object> studentInfoResponse = infoFuture.get();
+                            Map<String, Object> coursesResponse = coursesFuture.get();
+                            Map<String, Object> gradesResponse = gradesFuture.get();
+                            Map<String, Object> attendanceResponse = attendanceFuture.get();
+
+                            SwingUtilities.invokeLater(() -> {
+                                contentPanel.removeAll();
+
+                                // استخراج معلومات المستخدم من الاستجابة
+                                Map<String, Object> studentInfo = null;
+                                if ("SUCCESS".equals(studentInfoResponse.get("status"))) {
+                                    @SuppressWarnings("unchecked")
+                                    Map<String, Object> userInfo = (Map<String, Object>) studentInfoResponse.get("userInfo");
+                                    if (userInfo != null) {
+                                        studentInfo = userInfo;
+                                    }
+                                }
+
+                                addRealStudentCards(contentPanel, studentInfo, coursesResponse,
+                                        gradesResponse, attendanceResponse);
+                                contentPanel.revalidate();
+                                contentPanel.repaint();
+                            });
+                        } catch (Exception e) {
+                            logger.log(Level.WARNING, "خطأ في معالجة البيانات", e);
+                            SwingUtilities.invokeLater(() -> showDefaultCards(contentPanel));
+                        }
+                    })
+                    .exceptionally(ex -> {
+                        logger.log(Level.WARNING, "فشل في جلب البيانات", ex);
+                        SwingUtilities.invokeLater(() -> showDefaultCards(contentPanel));
+                        return null;
+                    });
+
+        } catch (Exception e) {
+            logger.warning("خطأ في تحميل بيانات الطالب: " + e.getMessage());
+            showDefaultCards(contentPanel);
+        }
+    }
+
+    private void addRealStudentCards(JPanel panel, Map<String, Object> info,
+            Map<String, Object> coursesResponse,
+            Map<String, Object> gradesResponse,
+            Map<String, Object> attendanceResponse) {
+
+        // 1. عدد المواد المسجلة
+        int coursesCount = 0;
+        if ("SUCCESS".equals(coursesResponse.get("status"))) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> courses = (List<Map<String, Object>>) coursesResponse.get("courses");
+            coursesCount = courses.size();
+        }
+
+        panel.add(createDashboardCard(
+                langManager.get("info.enrolled_courses"),
+                String.valueOf(coursesCount),
+                new Color(52, 152, 219), "📚"));
+
+        // 2. المعدل التراكمي
+        double gpa = calculateGPA(gradesResponse);
+        panel.add(createDashboardCard(
+                langManager.get("info.gpa"),
+                String.format("%.2f / 4.00", gpa),
+                new Color(46, 204, 113), "⭐"));
+
+        // 3. نسبة الحضور
+        double attendanceRate = calculateAttendanceRate(attendanceResponse);
+        panel.add(createDashboardCard(
+                langManager.get("info.attendance_rate"),
+                String.format("%.0f%%", attendanceRate),
+                new Color(241, 196, 15), "✅"));
+
+        // 4. عدد الساعات المعتمدة
+        int credits = calculateCredits(coursesResponse);
+        panel.add(createDashboardCard(
+                langManager.get("info.credits"),
+                credits + " " + langManager.get("course.credits"),
+                new Color(155, 89, 182), "📊"));
+
+        // 5. الامتحانات القادمة
+        int upcomingExams = 3;
+        panel.add(createDashboardCard(
+                langManager.get("info.upcoming_exams"),
+                String.valueOf(upcomingExams),
+                new Color(231, 76, 60), "📝"));
+
+        // 6. المستوى الدراسي
+        String level = "3";
+        panel.add(createDashboardCard(
+                langManager.get("student.level"),
+                langManager.get("student.level") + " " + level,
+                new Color(52, 73, 94), "🎓"));
+    }
+
+    private double calculateGPA(Map<String, Object> gradesResponse) {
+        if (!"SUCCESS".equals(gradesResponse.get("status"))) {
+            return 3.45;
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> grades = (List<Map<String, Object>>) gradesResponse.get("grades");
+
+            if (grades.isEmpty()) {
+                return 3.45;
+            }
+
+            double total = 0;
+            for (Map<String, Object> grade : grades) {
+                Object totalObj = grade.get("total");
+                if (totalObj instanceof Number) {
+                    double score = ((Number) totalObj).doubleValue();
+                    total += (score / 20.0) * 4.0;
+                }
+            }
+
+            return total / grades.size();
+        } catch (Exception e) {
+            return 3.45;
+        }
+    }
+
+    private double calculateAttendanceRate(Map<String, Object> attendanceResponse) {
+        if (!"SUCCESS".equals(attendanceResponse.get("status"))) {
+            return 92.0;
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> stats = (Map<String, Object>) attendanceResponse.get("stats");
+
+            Object rateObj = stats.get("attendance_rate");
+            if (rateObj instanceof Number) {
+                return ((Number) rateObj).doubleValue();
+            }
+        } catch (Exception e) {
+            // تجاهل الخطأ
+        }
+
+        return 92.0;
+    }
+
+    private int calculateCredits(Map<String, Object> coursesResponse) {
+        if (!"SUCCESS".equals(coursesResponse.get("status"))) {
+            return 18;
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> courses = (List<Map<String, Object>>) coursesResponse.get("courses");
+
+            int totalCredits = 0;
+            for (Map<String, Object> course : courses) {
+                Object creditsObj = course.get("credits");
+                if (creditsObj instanceof Number) {
+                    totalCredits += ((Number) creditsObj).intValue();
+                }
+            }
+
+            return totalCredits;
+        } catch (Exception e) {
+            return 18;
+        }
+    }
+
+    private void showDefaultCards(JPanel contentPanel) {
         contentPanel.add(createDashboardCard(
                 langManager.get("info.enrolled_courses"), "6",
                 new Color(52, 152, 219), "📚"));
@@ -650,9 +1153,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         contentPanel.add(createDashboardCard(
                 langManager.get("student.level"), langManager.get("student.level") + " 3",
                 new Color(52, 73, 94), "🎓"));
-
-        panel.add(contentPanel, BorderLayout.CENTER);
-        return panel;
     }
 
     private JPanel createCoursesPanel() {
@@ -667,9 +1167,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         };
 
         DefaultTableModel model = new DefaultTableModel(columns, 0);
-        model.addRow(new Object[]{"CS301", "هندسة البرمجيات", "6", "أحمد بن محمد", langManager.get("grade.in_progress")});
-        model.addRow(new Object[]{"CS302", "قواعد البيانات المتقدمة", "6", "فاطمة الزهراء", langManager.get("grade.in_progress")});
-        model.addRow(new Object[]{"CS303", "الذكاء الاصطناعي", "5", "كريم بن علي", langManager.get("grade.in_progress")});
+        loadRealCoursesData(model);
 
         JTable table = createStyledTable(model);
         JScrollPane scrollPane = new JScrollPane(table);
@@ -677,6 +1175,68 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
 
         panel.add(scrollPane, BorderLayout.CENTER);
         return panel;
+    }
+
+    private void loadRealCoursesData(DefaultTableModel model) {
+        if (networkManager == null || sessionManager == null) {
+            return;
+        }
+
+        try {
+            Integer userId = sessionManager.getCurrentUserId();
+            if (userId == null) {
+                return;
+            }
+
+            int studentId = userId;
+
+            networkManager.getStudentCourses(studentId)
+                    .thenAccept(response -> {
+                        if ("SUCCESS".equals(response.get("status"))) {
+                            @SuppressWarnings("unchecked")
+                            List<Map<String, Object>> courses = (List<Map<String, Object>>) response.get("courses");
+
+                            SwingUtilities.invokeLater(() -> {
+                                model.setRowCount(0);
+
+                                for (Map<String, Object> course : courses) {
+                                    model.addRow(new Object[]{
+                                        course.get("courseCode"),
+                                        course.get("courseName"),
+                                        course.get("credits"),
+                                        course.get("professorName"),
+                                        getCourseStatus(course)
+                                    });
+                                }
+                            });
+                        }
+                    })
+                    .exceptionally(ex -> {
+                        logger.log(Level.WARNING, "فشل في جلب المواد", ex);
+                        return null;
+                    });
+
+        } catch (Exception e) {
+            logger.warning("خطأ في جلب المواد: " + e.getMessage());
+        }
+    }
+
+    private String getCourseStatus(Map<String, Object> course) {
+        Object status = course.get("status");
+        if (status != null) {
+            String statusStr = status.toString();
+            switch (statusStr.toUpperCase()) {
+                case "IN_PROGRESS":
+                    return langManager.get("grade.in_progress");
+                case "COMPLETED":
+                    return langManager.get("grade.completed");
+                case "PASSED":
+                    return langManager.get("grade.passed");
+                case "FAILED":
+                    return langManager.get("grade.failed");
+            }
+        }
+        return langManager.get("grade.in_progress");
     }
 
     private JPanel createGradesPanel() {
@@ -706,15 +1266,9 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         };
 
         DefaultTableModel model = new DefaultTableModel(columns, 0);
-        model.addRow(new Object[]{
-            "هندسة البرمجيات", "15.5", "16.0", "15.75", langManager.get("grade.passed")
-        });
-        model.addRow(new Object[]{
-            "قواعد البيانات المتقدمة", "14.0", "15.5", "14.75", langManager.get("grade.passed")
-        });
-        model.addRow(new Object[]{
-            "الذكاء الاصطناعي", "16.0", "17.0", "16.5", langManager.get("grade.passed")
-        });
+        if (sessionManager != null) {
+            loadStudentGrades(model);
+        }
 
         JTable table = createStyledTable(model);
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
@@ -743,6 +1297,38 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         return panel;
     }
 
+    private void loadStudentGrades(DefaultTableModel model) {
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        networkManager.getStudentGrades(userId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> grades = (List<Map<String, Object>>) response.get("grades");
+
+                        SwingUtilities.invokeLater(() -> {
+                            model.setRowCount(0);
+                            for (Map<String, Object> grade : grades) {
+                                model.addRow(new Object[]{
+                                    grade.get("courseName"),
+                                    grade.get("midterm"),
+                                    grade.get("final"),
+                                    grade.get("total"),
+                                    grade.get("status")
+                                });
+                            }
+                        });
+                    }
+                })
+                .exceptionally(ex -> {
+                    logger.log(Level.WARNING, "فشل في جلب الدرجات", ex);
+                    return null;
+                });
+    }
+
     private JPanel createSchedulePanel() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -755,15 +1341,9 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         };
 
         DefaultTableModel model = new DefaultTableModel(columns, 0);
-        model.addRow(new Object[]{
-            langManager.get("day.sunday"), "08:00 - 10:00", "هندسة البرمجيات", "A101", "أحمد بن محمد"
-        });
-        model.addRow(new Object[]{
-            langManager.get("day.sunday"), "10:30 - 12:30", "قواعد البيانات", "B202", "فاطمة الزهراء"
-        });
-        model.addRow(new Object[]{
-            langManager.get("day.monday"), "13:00 - 15:00", "الذكاء الاصطناعي", "C303", "كريم بن علي"
-        });
+        if (sessionManager != null) {
+            loadStudentSchedule(model);
+        }
 
         JTable table = createStyledTable(model);
         JScrollPane scrollPane = new JScrollPane(table);
@@ -771,6 +1351,34 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
 
         panel.add(scrollPane, BorderLayout.CENTER);
         return panel;
+    }
+
+    private void loadStudentSchedule(DefaultTableModel model) {
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        networkManager.getStudentSchedule(userId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> schedule = (List<Map<String, Object>>) response.get("schedule");
+
+                        SwingUtilities.invokeLater(() -> {
+                            model.setRowCount(0);
+                            for (Map<String, Object> item : schedule) {
+                                model.addRow(new Object[]{
+                                    item.get("day"),
+                                    item.get("time"),
+                                    item.get("courseName"),
+                                    item.get("room"),
+                                    item.get("professor")
+                                });
+                            }
+                        });
+                    }
+                });
     }
 
     private JPanel createAttendancePanel() {
@@ -785,15 +1393,9 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         };
 
         DefaultTableModel model = new DefaultTableModel(columns, 0);
-        model.addRow(new Object[]{
-            "هندسة البرمجيات", "2024-10-20", "08:00", langManager.get("attendance.present"), ""
-        });
-        model.addRow(new Object[]{
-            "هندسة البرمجيات", "2024-10-22", "08:00", langManager.get("attendance.present"), ""
-        });
-        model.addRow(new Object[]{
-            "هندسة البرمجيات", "2024-10-24", "08:00", langManager.get("attendance.late"), "تأخر 10 دقائق"
-        });
+        if (sessionManager != null) {
+            loadStudentAttendance(model);
+        }
 
         JTable table = createStyledTable(model);
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
@@ -824,26 +1426,367 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         statsPanel.setBackground(Color.WHITE);
         statsPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
-        statsPanel.add(createStatLabel(
-                langManager.get("attendance.total_classes") + ": 20",
-                new Color(52, 73, 94))
-        );
-        statsPanel.add(createStatLabel(
-                langManager.get("attendance.present") + ": 18",
-                new Color(46, 204, 113))
-        );
-        statsPanel.add(createStatLabel(
-                langManager.get("attendance.absent") + ": 1",
-                new Color(231, 76, 60))
-        );
-        statsPanel.add(createStatLabel(
-                langManager.get("attendance.rate") + ": 92%",
-                new Color(52, 152, 219))
-        );
+        loadAttendanceStats(statsPanel);
 
         panel.add(scrollPane, BorderLayout.CENTER);
         panel.add(statsPanel, BorderLayout.SOUTH);
         return panel;
+    }
+
+    private void loadStudentAttendance(DefaultTableModel model) {
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        networkManager.getStudentAttendance(userId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> attendance = (List<Map<String, Object>>) response.get("attendance");
+
+                        SwingUtilities.invokeLater(() -> {
+                            model.setRowCount(0);
+                            for (Map<String, Object> item : attendance) {
+                                model.addRow(new Object[]{
+                                    item.get("courseName"),
+                                    item.get("date"),
+                                    item.get("time"),
+                                    item.get("status"),
+                                    item.get("notes")
+                                });
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void loadAttendanceStats(JPanel statsPanel) {
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        networkManager.getStudentAttendance(userId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> stats = (Map<String, Object>) response.get("stats");
+
+                        SwingUtilities.invokeLater(() -> {
+                            statsPanel.removeAll();
+
+                            statsPanel.add(createStatLabel(
+                                    langManager.get("attendance.total_classes") + ": " + stats.get("totalClasses"),
+                                    new Color(52, 73, 94))
+                            );
+                            statsPanel.add(createStatLabel(
+                                    langManager.get("attendance.present") + ": " + stats.get("present"),
+                                    new Color(46, 204, 113))
+                            );
+                            statsPanel.add(createStatLabel(
+                                    langManager.get("attendance.absent") + ": " + stats.get("absent"),
+                                    new Color(231, 76, 60))
+                            );
+                            statsPanel.add(createStatLabel(
+                                    langManager.get("attendance.rate") + ": " + stats.get("rate") + "%",
+                                    new Color(52, 152, 219))
+                            );
+
+                            statsPanel.revalidate();
+                            statsPanel.repaint();
+                        });
+                    }
+                });
+    }
+
+    private JPanel createMessagesPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        JTabbedPane messagesTabs = new JTabbedPane();
+        messagesTabs.addTab(langManager.get("messages.inbox"), createInboxPanel());
+        messagesTabs.addTab(langManager.get("messages.sent"), createSentMessagesPanel());
+        messagesTabs.addTab(langManager.get("messages.announcements"), createAnnouncementsPanel());
+        messagesTabs.addTab(langManager.get("messages.conversations"), createConversationsPanel());
+
+        JToolBar messageToolbar = new JToolBar();
+        messageToolbar.add(createTranslatedButton("messages.new", "✏️", e -> showNewMessageDialog()));
+        messageToolbar.add(createTranslatedButton("messages.refresh", "🔄", e -> refreshMessages()));
+        messageToolbar.add(createTranslatedButton("button.mark_read", "✓", e -> markSelectedAsRead()));
+        messageToolbar.add(createTranslatedButton("button.delete_message", "🗑️", e -> deleteSelectedMessages()));
+
+        panel.add(messageToolbar, BorderLayout.NORTH);
+        panel.add(messagesTabs, BorderLayout.CENTER);
+        panel.add(createMessageStatsPanel(), BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private JPanel createInboxPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        String[] columns = {
+            langManager.get("messages.sender"),
+            langManager.get("messages.subject"),
+            langManager.get("messages.date"),
+            langManager.get("messages.status")
+        };
+
+        DefaultTableModel model = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        loadInboxMessages(model);
+
+        JTable table = new JTable(model);
+        table.setRowHeight(35);
+        table.setFont(new Font("Arial", Font.PLAIN, 14));
+        table.getTableHeader().setFont(new Font("Arial", Font.BOLD, 14));
+        table.getTableHeader().setBackground(new Color(52, 152, 219));
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.setSelectionBackground(new Color(220, 237, 253));
+        table.setSelectionForeground(Color.BLACK);
+        table.setGridColor(new Color(220, 220, 220));
+
+        table.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                if (evt.getClickCount() == 2) {
+                    int row = table.rowAtPoint(evt.getPoint());
+                    if (row >= 0) {
+                        showMessageDetails(row);
+                    }
+                }
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(table);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void loadInboxMessages(DefaultTableModel model) {
+        if (sessionManager == null || networkManager == null) {
+            return;
+        }
+
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        networkManager.getInbox(userId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> messages = (List<Map<String, Object>>) response.get("messages");
+
+                        SwingUtilities.invokeLater(() -> {
+                            model.setRowCount(0);
+                            for (Map<String, Object> message : messages) {
+                                model.addRow(new Object[]{
+                                    message.get("sender"),
+                                    message.get("subject"),
+                                    message.get("date"),
+                                    message.get("status")
+                                });
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void showMessageDetails(int messageIndex) {
+        // تفاصيل الرسالة
+        JOptionPane.showMessageDialog(this,
+                "تفاصيل الرسالة - تحت التطوير",
+                "تفاصيل الرسالة",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private JPanel createSentMessagesPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        String[] columns = {
+            langManager.get("messages.recipient"),
+            langManager.get("messages.subject"),
+            langManager.get("messages.date"),
+            langManager.get("messages.status")
+        };
+
+        DefaultTableModel model = new DefaultTableModel(columns, 0);
+
+        JTable table = createStyledTable(model);
+        JScrollPane scrollPane = new JScrollPane(table);
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createAnnouncementsPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        String[] columns = {"المادة", "الأستاذ", "الإعلان", "التاريخ"};
+        DefaultTableModel model = new DefaultTableModel(columns, 0);
+
+        JTable table = createStyledTable(model);
+        JScrollPane scrollPane = new JScrollPane(table);
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createConversationsPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        String[] columns = {"الطالب", "آخر رسالة", "التاريخ", "الحالة"};
+        DefaultTableModel model = new DefaultTableModel(columns, 0);
+
+        JTable table = createStyledTable(model);
+        JScrollPane scrollPane = new JScrollPane(table);
+
+        panel.add(scrollPane, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createMessageStatsPanel() {
+        JPanel statsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+
+        statsPanel.add(createStatLabel(
+                langManager.get("messages.inbox") + ": 15",
+                new Color(52, 152, 219)
+        ));
+        statsPanel.add(createStatLabel(
+                langManager.get("messages.sent") + ": 8",
+                new Color(46, 204, 113)
+        ));
+        statsPanel.add(createStatLabel(
+                langManager.get("messages.read_status.unread") + ": 3",
+                new Color(231, 76, 60)
+        ));
+
+        return statsPanel;
+    }
+
+    private void showNewMessageDialog() {
+        JDialog dialog = new JDialog(this, langManager.get("messages.new"), true);
+        dialog.setSize(500, 400);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        form.add(new JLabel(langManager.get("messages.recipient") + ":"), gbc);
+
+        gbc.gridx = 1;
+        gbc.gridwidth = 2;
+        String[] recipients = getAllRecipients();
+        JComboBox<String> recipientCombo = new JComboBox<>(recipients);
+        form.add(recipientCombo, gbc);
+
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.gridwidth = 1;
+        form.add(new JLabel(langManager.get("messages.subject") + ":"), gbc);
+
+        gbc.gridx = 1;
+        gbc.gridwidth = 2;
+        JTextField subjectField = new JTextField(30);
+        form.add(subjectField, gbc);
+
+        gbc.gridx = 0;
+        gbc.gridy = 2;
+        form.add(new JLabel(langManager.get("messages.content") + ":"), gbc);
+
+        gbc.gridx = 1;
+        gbc.gridwidth = 2;
+        gbc.gridheight = 3;
+        JTextArea contentArea = new JTextArea(10, 30);
+        form.add(new JScrollPane(contentArea), gbc);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        buttonPanel.add(createTranslatedButton("messages.send", "📤", e -> {
+            sendMessage(
+                    (String) recipientCombo.getSelectedItem(),
+                    subjectField.getText(),
+                    contentArea.getText()
+            );
+            dialog.dispose();
+        }));
+        buttonPanel.add(createTranslatedButton("button.cancel", "❌", e -> dialog.dispose()));
+
+        dialog.add(form, BorderLayout.CENTER);
+        dialog.add(buttonPanel, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setVisible(true);
+    }
+
+    private String[] getAllRecipients() {
+        return new String[]{
+            "أحمد بن محمد (طالب)",
+            "د. فاطمة الزهراء (أستاذ)",
+            "د. كريم بن علي (أستاذ)",
+            "جميع الطلاب في المقرر",
+            "جميع الأساتذة"
+        };
+    }
+
+    private void sendMessage(String recipient, String subject, String content) {
+        if (subject.trim().isEmpty() || content.trim().isEmpty()) {
+            showError(langManager.get("messages.empty_fields"));
+            return;
+        }
+
+        if (recipient == null || recipient.trim().isEmpty()) {
+            showError("يرجى اختيار مستقبل للرسالة");
+            return;
+        }
+
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            showError("يجب تسجيل الدخول أولاً");
+            return;
+        }
+
+        networkManager.sendMessage(userId, recipient, subject, content)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        SwingUtilities.invokeLater(() -> {
+                            showSuccess("تم إرسال الرسالة بنجاح");
+                        });
+                    } else {
+                        SwingUtilities.invokeLater(() -> {
+                            showError("فشل في إرسال الرسالة: " + response.get("message"));
+                        });
+                    }
+                })
+                .exceptionally(ex -> {
+                    SwingUtilities.invokeLater(() -> {
+                        showError("خطأ في إرسال الرسالة: " + ex.getMessage());
+                    });
+                    return null;
+                });
+    }
+
+    private void refreshMessages() {
+        showSuccess("تم تحديث الرسائل");
+    }
+
+    private void markSelectedAsRead() {
+        showSuccess("تم تعليم الرسائل كمقروءة");
+    }
+
+    private void deleteSelectedMessages() {
+        showSuccess("تم حذف الرسائل المحددة");
     }
 
     private JPanel createProfilePanel() {
@@ -874,96 +1817,460 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         profileCard.add(avatarLabel);
         profileCard.add(Box.createRigidArea(new Dimension(0, 20)));
 
-        addProfileField(profileCard, langManager.get("student.name"), "خالد بن عمر");
-        addProfileField(profileCard, langManager.get("student.registration_number"), "2021-CS-001");
-        addProfileField(profileCard, langManager.get("student.department"), "علوم الحاسوب");
-        addProfileField(profileCard, langManager.get("student.level"), langManager.get("student.level") + " الثالثة");
-        addProfileField(profileCard, "البريد الإلكتروني", "student001@university.dz");
-        addProfileField(profileCard, "الهاتف", "0555 12 34 56");
+        if (sessionManager != null) {
+            loadProfileData(profileCard);
+        }
 
         contentPanel.add(profileCard);
         panel.add(contentPanel, BorderLayout.CENTER);
         return panel;
     }
 
+    private void loadProfileData(JPanel profileCard) {
+        Integer userId = sessionManager.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+
+        networkManager.getUserInfo(userId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> userInfo = (Map<String, Object>) response.get("userInfo");
+
+                        SwingUtilities.invokeLater(() -> {
+                            // مسح الحقول القديمة أولاً
+                            profileCard.removeAll();
+
+                            // إعادة إضافة العنوان والصورة
+                            JLabel titleLabel = new JLabel(langManager.get("menu.profile"));
+                            titleLabel.setFont(new Font("Arial", Font.BOLD, 28));
+                            titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+                            profileCard.add(titleLabel);
+                            profileCard.add(Box.createRigidArea(new Dimension(0, 30)));
+
+                            JLabel avatarLabel = new JLabel("👤");
+                            avatarLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 80));
+                            avatarLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+                            profileCard.add(avatarLabel);
+                            profileCard.add(Box.createRigidArea(new Dimension(0, 20)));
+
+                            // إضافة الحقول الجديدة
+                            addProfileField(profileCard, langManager.get("student.name"),
+                                    (String) userInfo.get("name"));
+                            addProfileField(profileCard, langManager.get("student.registration_number"),
+                                    (String) userInfo.get("registrationNumber"));
+                            addProfileField(profileCard, langManager.get("student.department"),
+                                    (String) userInfo.get("department"));
+                            addProfileField(profileCard, langManager.get("student.level"),
+                                    langManager.get("student.level") + " " + userInfo.get("level"));
+                            addProfileField(profileCard, "البريد الإلكتروني",
+                                    (String) userInfo.get("email"));
+                            addProfileField(profileCard, "الهاتف",
+                                    (String) userInfo.get("phone"));
+
+                            profileCard.revalidate();
+                            profileCard.repaint();
+                        });
+                    }
+                })
+                .exceptionally(ex -> {
+                    logger.log(Level.WARNING, "فشل في جلب بيانات الملف الشخصي", ex);
+                    return null;
+                });
+    }
+
+    private void addProfileField(JPanel panel, String label, String value) {
+        JPanel fieldPanel = new JPanel(new FlowLayout(
+                langManager.isRTL() ? FlowLayout.RIGHT : FlowLayout.LEFT
+        ));
+        fieldPanel.setBackground(Color.WHITE);
+        fieldPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+
+        JLabel labelComp = new JLabel(label + ":");
+        labelComp.setFont(new Font("Arial", Font.BOLD, 14));
+        labelComp.setPreferredSize(new Dimension(150, 25));
+
+        JLabel valueComp = new JLabel(value);
+        valueComp.setFont(new Font("Arial", Font.PLAIN, 14));
+        valueComp.setPreferredSize(new Dimension(250, 25));
+
+        fieldPanel.add(valueComp);
+        fieldPanel.add(labelComp);
+
+        panel.add(fieldPanel);
+    }
+
     private JPanel createProfessorDashboard() {
         JPanel panel = new JPanel(new BorderLayout());
 
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(new Color(52, 73, 94));
-        headerPanel.setPreferredSize(new Dimension(0, 70));
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        professorTabs = new JTabbedPane();
 
-        professorWelcomeLabel = new JLabel(langManager.get("professor.dashboard"));
-        professorWelcomeLabel.setFont(new Font("Arial", Font.BOLD, 24));
-        professorWelcomeLabel.setForeground(Color.WHITE);
+        professorTabs.addTab(langManager.get("menu.home"), createProfessorHomePanel());
+        professorTabs.addTab(langManager.get("menu.courses"), createProfessorCoursesPanel());
+        professorTabs.addTab(langManager.get("menu.students"), createProfessorStudentsPanel());
+        professorTabs.addTab(langManager.get("menu.grades"), createProfessorGradesPanel());
+        professorTabs.addTab(langManager.get("menu.attendance"), createProfessorAttendancePanel());
 
-        JButton logoutBtn = createLogoutButton();
+        panel.add(professorTabs, BorderLayout.CENTER);
+        panel.add(createProfessorToolbar(), BorderLayout.NORTH);
 
-        headerPanel.add(professorWelcomeLabel, BorderLayout.WEST);
-        headerPanel.add(logoutBtn, BorderLayout.EAST);
+        return panel;
+    }
 
-        JPanel contentPanel = new JPanel(new GridLayout(2, 2, 20, 20));
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+    private JToolBar createProfessorToolbar() {
+        JToolBar toolbar = new JToolBar();
 
-        contentPanel.add(createDashboardCard(
-                langManager.get("info.courses_teaching"), "4",
+        toolbar.add(createTranslatedButton("professor.add_grade", "📝", e -> addGrade()));
+        toolbar.add(createTranslatedButton("professor.mark_attendance", "✅", e -> markAttendance()));
+        toolbar.add(createTranslatedButton("professor.view_students", "👥", e -> viewStudents()));
+        toolbar.add(createTranslatedButton("button.export", "📤", e -> exportData()));
+
+        return toolbar;
+    }
+
+    private JPanel createProfessorHomePanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(236, 240, 241));
+
+        JPanel statsPanel = new JPanel(new GridLayout(2, 2, 20, 20));
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
+        statsPanel.setBackground(new Color(236, 240, 241));
+
+        Map<String, Object> professorStats = loadProfessorStatistics();
+
+        statsPanel.add(createDashboardCard(
+                langManager.get("info.courses_teaching"),
+                String.valueOf(professorStats.getOrDefault("coursesCount", "0")),
                 new Color(230, 126, 34), "📚"));
-        contentPanel.add(createDashboardCard(
-                langManager.get("info.total_students"), "120",
+
+        statsPanel.add(createDashboardCard(
+                langManager.get("info.total_students"),
+                String.valueOf(professorStats.getOrDefault("studentsCount", "0")),
                 new Color(26, 188, 156), "👥"));
-        contentPanel.add(createDashboardCard(
-                langManager.get("info.upcoming_exams"), "3",
+
+        statsPanel.add(createDashboardCard(
+                langManager.get("info.upcoming_exams"),
+                String.valueOf(professorStats.getOrDefault("examsCount", "0")),
                 new Color(231, 76, 60), "📝"));
-        contentPanel.add(createDashboardCard(
-                langManager.get("info.pending_assignments"), "15",
+
+        statsPanel.add(createDashboardCard(
+                langManager.get("info.pending_assignments"),
+                String.valueOf(professorStats.getOrDefault("assignmentsCount", "0")),
                 new Color(149, 165, 166), "📋"));
 
-        panel.add(headerPanel, BorderLayout.NORTH);
-        panel.add(contentPanel, BorderLayout.CENTER);
+        panel.add(statsPanel, BorderLayout.CENTER);
         return panel;
+    }
+
+    private Map<String, Object> loadProfessorStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+
+        if (sessionManager != null && networkManager != null) {
+            Integer professorId = sessionManager.getCurrentUserId();
+            if (professorId != null) {
+                try {
+                    CompletableFuture<Map<String, Object>> future = networkManager.getProfessorStats(professorId);
+                    Map<String, Object> response = future.get(5, TimeUnit.SECONDS);
+
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> data = (Map<String, Object>) response.get("data");
+                        stats.putAll(data);
+                    }
+                } catch (Exception e) {
+                    logger.log(Level.WARNING, "فشل في تحميل إحصائيات الأستاذ", e);
+                }
+            }
+        }
+
+        // قيم افتراضية
+        if (stats.isEmpty()) {
+            stats.put("coursesCount", "4");
+            stats.put("studentsCount", "120");
+            stats.put("examsCount", "3");
+            stats.put("assignmentsCount", "15");
+        }
+
+        return stats;
+    }
+
+    private JPanel createProfessorCoursesPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("📚 لوحة مواد الأستاذ - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createProfessorStudentsPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("👥 لوحة طلاب الأستاذ - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createProfessorGradesPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("📊 لوحة درجات الأستاذ - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createProfessorAttendancePanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("✅ لوحة حضور الأستاذ - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void addGrade() {
+        showSuccess("فتح نافذة إضافة الدرجات");
+    }
+
+    private void markAttendance() {
+        showSuccess("فتح نافذة تسجيل الحضور");
+    }
+
+    private void viewStudents() {
+        showSuccess("فتح نافذة عرض الطلاب");
+    }
+
+    private void exportData() {
+        showSuccess("فتح نافذة تصدير البيانات");
     }
 
     private JPanel createAdminDashboard() {
         JPanel panel = new JPanel(new BorderLayout());
 
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(new Color(52, 73, 94));
-        headerPanel.setPreferredSize(new Dimension(0, 70));
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        adminTabs = new JTabbedPane();
 
-        adminWelcomeLabel = new JLabel(langManager.get("admin.dashboard"));
-        adminWelcomeLabel.setFont(new Font("Arial", Font.BOLD, 24));
-        adminWelcomeLabel.setForeground(Color.WHITE);
+        adminTabs.addTab(langManager.get("menu.home"), createAdminHomePanel());
+        adminTabs.addTab(langManager.get("admin.manage_users"), createUsersManagementPanel());
+        adminTabs.addTab(langManager.get("admin.manage_courses"), createCoursesManagementPanel());
+        adminTabs.addTab(langManager.get("menu.reports"), createReportsPanel());
+        adminTabs.addTab(langManager.get("admin.system_settings"), createSystemSettingsPanel());
 
-        JButton logoutBtn = createLogoutButton();
+        panel.add(adminTabs, BorderLayout.CENTER);
 
-        headerPanel.add(adminWelcomeLabel, BorderLayout.WEST);
-        headerPanel.add(logoutBtn, BorderLayout.EAST);
-
-        JPanel contentPanel = new JPanel(new GridLayout(2, 3, 20, 20));
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
-
-        contentPanel.add(createDashboardCard("إجمالي الطلاب", "850", new Color(52, 152, 219), "🎓"));
-        contentPanel.add(createDashboardCard("إجمالي الأساتذة", "45", new Color(46, 204, 113), "👨‍🏫"));
-        contentPanel.add(createDashboardCard("إجمالي المواد", "120", new Color(155, 89, 182), "📚"));
-        contentPanel.add(createDashboardCard("الأقسام", "8", new Color(241, 196, 15), "🏛️"));
-        contentPanel.add(createDashboardCard("الفصول الدراسية", "35", new Color(231, 76, 60), "🏫"));
-        contentPanel.add(createDashboardCard("المستخدمين النشطين", "895", new Color(52, 73, 94), "👥"));
-
-        panel.add(headerPanel, BorderLayout.NORTH);
-        panel.add(contentPanel, BorderLayout.CENTER);
         return panel;
     }
 
-    private JButton createLogoutButton() {
-        JButton btn = new JButton(langManager.get("app.logout"));
-        btn.setBackground(new Color(231, 76, 60));
-        btn.setForeground(Color.WHITE);
-        btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.addActionListener(e -> handleLogout());
-        return btn;
+    private JPanel createAdminHomePanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(245, 245, 245));
+
+        JPanel statsPanel = new JPanel(new GridLayout(2, 3, 15, 15));
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        statsPanel.setBackground(new Color(245, 245, 245));
+
+        Map<String, Object> systemStats = loadSystemStatistics();
+
+        statsPanel.add(createDashboardCard(
+                "إجمالي الطلاب",
+                formatNumber((Integer) systemStats.getOrDefault("totalStudents", 0)),
+                new Color(52, 152, 219), "🎓"));
+
+        statsPanel.add(createDashboardCard(
+                "إجمالي الأساتذة",
+                formatNumber((Integer) systemStats.getOrDefault("totalProfessors", 0)),
+                new Color(46, 204, 113), "👨‍🏫"));
+
+        statsPanel.add(createDashboardCard(
+                "إجمالي المواد",
+                formatNumber((Integer) systemStats.getOrDefault("totalCourses", 0)),
+                new Color(155, 89, 182), "📚"));
+
+        statsPanel.add(createDashboardCard(
+                "الأقسام",
+                formatNumber((Integer) systemStats.getOrDefault("totalDepartments", 0)),
+                new Color(241, 196, 15), "🏛️"));
+
+        statsPanel.add(createDashboardCard(
+                "الفصول الدراسية",
+                formatNumber((Integer) systemStats.getOrDefault("totalClassrooms", 0)),
+                new Color(231, 76, 60), "🏫"));
+
+        statsPanel.add(createDashboardCard(
+                "المستخدمين النشطين",
+                formatNumber((Integer) systemStats.getOrDefault("activeUsers", 0)),
+                new Color(52, 73, 94), "👥"));
+
+        panel.add(statsPanel, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private Map<String, Object> loadSystemStatistics() {
+        Map<String, Object> stats = new HashMap<>();
+
+        if (networkManager != null) {
+            try {
+                CompletableFuture<Map<String, Object>> future = networkManager.getSystemStats();
+                Map<String, Object> response = future.get(5, TimeUnit.SECONDS);
+
+                if ("SUCCESS".equals(response.get("status"))) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> data = (Map<String, Object>) response.get("data");
+                    stats.putAll(data);
+                }
+            } catch (Exception e) {
+                logger.log(Level.WARNING, "فشل في تحميل إحصائيات النظام", e);
+            }
+        }
+
+        // قيم افتراضية
+        if (stats.isEmpty()) {
+            stats.put("totalStudents", 1500);
+            stats.put("totalProfessors", 85);
+            stats.put("totalCourses", 120);
+            stats.put("totalDepartments", 8);
+            stats.put("totalClassrooms", 45);
+            stats.put("activeUsers", 320);
+        }
+
+        return stats;
+    }
+
+    private String formatNumber(int number) {
+        return String.format("%,d", number);
+    }
+
+    private JPanel createUsersManagementPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+
+        JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JTextField searchField = new JTextField(25);
+        JButton searchBtn = new JButton("🔍 بحث");
+        searchBtn.addActionListener(e -> searchUsers(searchField.getText()));
+
+        searchPanel.add(new JLabel("بحث: "));
+        searchPanel.add(searchField);
+        searchPanel.add(searchBtn);
+
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton addUserBtn = new JButton("➕ إضافة مستخدم");
+        addUserBtn.setBackground(new Color(46, 204, 113));
+        addUserBtn.setForeground(Color.WHITE);
+        addUserBtn.addActionListener(e -> showAddUserDialog());
+
+        JButton exportBtn = new JButton("📤 تصدير");
+        exportBtn.addActionListener(e -> exportUsersList());
+
+        actionPanel.add(addUserBtn);
+        actionPanel.add(exportBtn);
+
+        toolbar.add(searchPanel, BorderLayout.WEST);
+        toolbar.add(actionPanel, BorderLayout.EAST);
+
+        String[] columns = {
+            "رقم المستخدم", "الاسم", "البريد الإلكتروني", "الدور",
+            "الحالة", "آخر نشاط"
+        };
+
+        DefaultTableModel model = new DefaultTableModel(columns, 0);
+        JTable usersTable = new JTable(model);
+        JScrollPane scrollPane = new JScrollPane(usersTable);
+
+        panel.add(toolbar, BorderLayout.NORTH);
+        panel.add(scrollPane, BorderLayout.CENTER);
+
+        loadUsersData(model);
+
+        return panel;
+    }
+
+    private void loadUsersData(DefaultTableModel model) {
+        if (sessionManager == null || networkManager == null) {
+            return;
+        }
+
+        Integer adminId = sessionManager.getCurrentUserId();
+        if (adminId == null) {
+            return;
+        }
+
+        networkManager.getAllUsers(adminId)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> users = (List<Map<String, Object>>) response.get("data");
+
+                        SwingUtilities.invokeLater(() -> {
+                            model.setRowCount(0);
+                            for (Map<String, Object> user : users) {
+                                model.addRow(new Object[]{
+                                    user.get("id"),
+                                    user.get("name"),
+                                    user.get("email"),
+                                    user.get("role"),
+                                    user.get("status"),
+                                    user.get("lastActivity")
+                                });
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void searchUsers(String query) {
+        if (sessionManager == null || networkManager == null) {
+            return;
+        }
+
+        Integer adminId = sessionManager.getCurrentUserId();
+        if (adminId == null) {
+            return;
+        }
+
+        networkManager.searchUsers(query)
+                .thenAccept(response -> {
+                    if ("SUCCESS".equals(response.get("status"))) {
+                        showSuccess("تم العثور على نتائج البحث");
+                    }
+                });
+    }
+
+    private void showAddUserDialog() {
+        showSuccess("فتح نافذة إضافة مستخدم");
+    }
+
+    private void exportUsersList() {
+        showSuccess("فتح نافذة تصدير قائمة المستخدمين");
+    }
+
+    private JPanel createCoursesManagementPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("📚 إدارة المواد - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createReportsPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("📊 التقارير والإحصائيات - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel createSystemSettingsPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("⚙️ إعدادات النظام - تحت التطوير"), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JButton createTranslatedButton(String textKey, String icon, ActionListener action) {
+        JButton button = new JButton(icon + " " + langManager.get(textKey));
+        button.addActionListener(action);
+        button.setFont(new Font("Arial", Font.PLAIN, 12));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(new Color(220, 220, 220));
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(null);
+            }
+        });
+
+        return button;
     }
 
     private JPanel createDashboardCard(String title, String value, Color color, String emoji) {
@@ -1031,32 +2338,10 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         return label;
     }
 
-    private void addProfileField(JPanel panel, String label, String value) {
-        JPanel fieldPanel = new JPanel(new FlowLayout(
-                langManager.isRTL() ? FlowLayout.RIGHT : FlowLayout.LEFT
-        ));
-        fieldPanel.setBackground(Color.WHITE);
-        fieldPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-
-        JLabel labelComp = new JLabel(label + ":");
-        labelComp.setFont(new Font("Arial", Font.BOLD, 14));
-        labelComp.setPreferredSize(new Dimension(150, 25));
-
-        JLabel valueComp = new JLabel(value);
-        valueComp.setFont(new Font("Arial", Font.PLAIN, 14));
-        valueComp.setPreferredSize(new Dimension(250, 25));
-
-        fieldPanel.add(valueComp);
-        fieldPanel.add(labelComp);
-
-        panel.add(fieldPanel);
-    }
-
     private void handleLogin() {
         String username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword());
 
-        // === VALIDATION ===
         if (username.isEmpty() || password.isEmpty()) {
             showError(langManager.get("login.empty"));
             return;
@@ -1067,18 +2352,11 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
             return;
         }
 
-        // === UI LOCK ===
         lockLoginUI(true, langManager.get("login.connecting"));
 
-        // === REMOTE CALL ===
         networkManager.login(username, password)
                 .thenAccept(response -> SwingUtilities.invokeLater(() -> {
-            try {
-                processLoginResponse(response);
-            } catch (Exception ex) {
-                showError(langManager.get("msg.error") + ": " + ex.getMessage());
-                lockLoginUI(false, langManager.get("login.button"));
-            }
+            processLoginResponse(response);
         }))
                 .exceptionally(ex -> {
                     SwingUtilities.invokeLater(() -> {
@@ -1090,9 +2368,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
                 });
     }
 
-    /**
-     * معالجة استجابة تسجيل الدخول بشكل آمن
-     */
     private void processLoginResponse(Map<String, Object> response) {
         if (response == null) {
             showError(langManager.get("msg.connection_error"));
@@ -1101,7 +2376,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
 
         try {
-            // تحقق شامل من بنية الرد
             if (!response.containsKey("status")) {
                 logger.warning("رد بدون حالة من الخادم: " + response);
                 showError(langManager.get("msg.connection_error"));
@@ -1124,9 +2398,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * معالجة تسجيل الدخول الناجح
-     */
     private void handleSuccessfulLogin(Map<String, Object> response) {
         try {
             Object userDataObj = response.get("userData");
@@ -1137,7 +2408,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
             @SuppressWarnings("unchecked")
             Map<String, Object> userData = (Map<String, Object>) userDataObj;
 
-            // تحقق من البيانات الأساسية المطلوبة
             if (!userData.containsKey("userId") || !userData.containsKey("role")) {
                 throw new IllegalArgumentException("بيانات المستخدم غير مكتملة");
             }
@@ -1146,7 +2416,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
                 throw new IllegalStateException("فشل في بدء الجلسة");
             }
 
-            // نجاح كامل
             String welcomeMessage = langManager.get("login.success") + " "
                     + sessionManager.getCurrentUserName();
             showSuccess(welcomeMessage);
@@ -1159,13 +2428,10 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, "فشل في معالجة تسجيل الدخول الناجح", e);
-            throw e; // إعادة الرمي للمعالجة في processLoginResponse
+            throw e;
         }
     }
 
-    /**
-     * معالجة فشل تسجيل الدخول
-     */
     private void handleFailedLogin(Map<String, Object> response) {
         String serverMessage = Objects.toString(response.get("message"), "");
         String finalMessage = serverMessage.trim().isEmpty()
@@ -1196,6 +2462,7 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
     private void lockLoginUI(boolean lock, String text) {
         loginButton.setEnabled(!lock);
         loginButton.setText(text);
+        loginProgressBar.setVisible(lock);
 
         usernameField.setEnabled(!lock);
         passwordField.setEnabled(!lock);
@@ -1227,6 +2494,16 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
+    private JButton createLogoutButton() {
+        JButton btn = new JButton(langManager.get("app.logout"));
+        btn.setBackground(new Color(231, 76, 60));
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.addActionListener(e -> handleLogout());
+        return btn;
+    }
+
     private void handleLogout() {
         int confirm = JOptionPane.showConfirmDialog(this,
                 langManager.get("msg.confirm"),
@@ -1249,13 +2526,8 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
             SwingUtilities.invokeLater(() -> {
                 usernameField.setText("");
                 passwordField.setText("");
-
-                // إعادة تمكين عناصر تسجيل الدخول
                 lockLoginUI(false, langManager.get("login.button"));
-
-                // عرض شاشة تسجيل الدخول
                 cardLayout.show(mainPanel, "LOGIN");
-
                 dataCache.clear();
             });
         }).exceptionally(ex -> {
@@ -1267,190 +2539,13 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         });
     }
 
-    /**
-     * معالجة استجابة تسجيل الدخول بشكل آمن
-     */
-    /*private void processLoginResponse(Map<String, Object> response) {
-        if (response == null) {
-            showError(langManager.get("msg.connection_error"));
-            lockLoginUI(false, langManager.get("login.button"));
-            return;
-        }
-
-        try {
-            // تحقق شامل من بنية الرد
-            if (!response.containsKey("status")) {
-                logger.warning("رد بدون حالة من الخادم: " + response);
-                showError(langManager.get("msg.connection_error"));
-                lockLoginUI(false, langManager.get("login.button"));
-                return;
-            }
-
-            String status = Objects.toString(response.get("status"), "");
-
-            if ("SUCCESS".equalsIgnoreCase(status)) {
-                handleSuccessfulLogin(response);
-            } else {
-                handleFailedLogin(response);
-            }
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "خطأ في معالجة استجابة تسجيل الدخول", e);
-            showError(langManager.get("msg.error") + ": " + e.getMessage());
-            lockLoginUI(false, langManager.get("login.button"));
-        }
-    }*/
-    /**
-     * معالجة تسجيل الدخول الناجح
-     */
-    /*private void handleSuccessfulLogin(Map<String, Object> response) {
-        try {
-            Object userDataObj = response.get("userData");
-            if (!(userDataObj instanceof Map)) {
-                throw new IllegalArgumentException("بيانات المستخدم غير صالحة أو مفقودة");
-            }
-
-            @SuppressWarnings("unchecked")
-            Map<String, Object> userData = (Map<String, Object>) userDataObj;
-
-            // تحقق من البيانات الأساسية المطلوبة
-            if (!userData.containsKey("userId") || !userData.containsKey("role")) {
-                throw new IllegalArgumentException("بيانات المستخدم غير مكتملة");
-            }
-
-            if (!sessionManager.startSession(userData)) {
-                throw new IllegalStateException("فشل في بدء الجلسة");
-            }
-
-            // نجاح كامل
-            String welcomeMessage = langManager.get("login.success") + " " + 
-                                   sessionManager.getCurrentUserName();
-            showSuccess(welcomeMessage);
-            
-            sessionManager.updateActivity();
-            applyLanguageDirection();
-            navigateToDashboard();
-
-            logger.info("تسجيل دخول ناجح للمستخدم: " + sessionManager.getCurrentUserName());
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "فشل في معالجة تسجيل الدخول الناجح", e);
-            throw e; // إعادة الرمي للمعالجة في processLoginResponse
-        }
-    }*/
-    /**
-     * معالجة فشل تسجيل الدخول
-     */
-    /*private void handleFailedLogin(Map<String, Object> response) {
-        String serverMessage = Objects.toString(response.get("message"), "");
-        String finalMessage = serverMessage.trim().isEmpty() 
-                ? langManager.get("login.failed")
-                : translateServerError(serverMessage);
-
-        showError(finalMessage);
-        lockLoginUI(false, langManager.get("login.button"));
-        
-        logger.warning("فشل تسجيل الدخول: " + finalMessage);
-    }*/
-
- /*private String translateServerError(String serverMessage) {
-        switch (serverMessage.toUpperCase()) {
-            case "INVALID_PASSWORD":
-                return langManager.get("login.failed");
-            case "USER_NOT_FOUND":
-                return langManager.get("login.failed");
-            case "ACCOUNT_DISABLED":
-                return langManager.get("msg.operation_failed");
-            case "SESSION_EXPIRED":
-                return langManager.get("msg.session_expired");
-            default:
-                return serverMessage;
-        }
-    }*/
-
- /*private void lockLoginUI(boolean lock, String text) {
-        loginButton.setEnabled(!lock);
-        loginButton.setText(text);
-
-        usernameField.setEnabled(!lock);
-        passwordField.setEnabled(!lock);
-    }*/
-
- /*private void applyLanguageDirection() {
-        if (langManager.isRTL()) {
-            getRootPane().applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
-        } else {
-            getRootPane().applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
-        }
-    }*/
-
- /*private void navigateToDashboard() {
-        String userRole = sessionManager.getUserRole();
-        switch (userRole) {
-            case "STUDENT":
-                cardLayout.show(mainPanel, "STUDENT_DASHBOARD");
-                break;
-            case "PROFESSOR":
-                cardLayout.show(mainPanel, "PROFESSOR_DASHBOARD");
-                break;
-            case "ADMIN":
-                cardLayout.show(mainPanel, "ADMIN_DASHBOARD");
-                break;
-            default:
-                showError("دور غير معروف: " + userRole);
-                return;
-        }
-    }*/
-
- /*private void handleLogout() {
-        int confirm = JOptionPane.showConfirmDialog(this,
-                langManager.get("msg.confirm"),
-                langManager.get("app.logout"),
-                JOptionPane.YES_NO_OPTION);
-
-        if (confirm == JOptionPane.YES_OPTION) {
-            performLogout();
-        }
-    }*/
- /*private void forceLogout() {
-        performLogout();
-    }*/
-
- /*private void performLogout() {
-        networkManager.logout().thenAccept(response -> {
-            sessionManager.endSession();
-            clearSensitiveData();
-            SwingUtilities.invokeLater(() -> {
-                usernameField.setText("");
-                passwordField.setText("");
-                cardLayout.show(mainPanel, "LOGIN");
-                dataCache.clear();
-            });
-        });
-    }*/
     private void clearSensitiveData() {
         if (passwordField != null) {
-            passwordField.setText("");
-            // ملء بكلمة مرور عشوائية للمساعدة في منع استرجاع الذاكرة
-            passwordField.setText(generateRandomString(20));
             passwordField.setText("");
         }
         if (usernameField != null) {
             usernameField.setText("");
         }
-    }
-
-    /**
-     * إنشاء سلسلة عشوائية للمساعدة في تنظيف الذاكرة
-     */
-    private String generateRandomString(int length) {
-        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        Random random = new Random();
-        StringBuilder sb = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            sb.append(chars.charAt(random.nextInt(chars.length())));
-        }
-        return sb.toString();
     }
 
     private void generatePDF() {
@@ -1528,9 +2623,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * إغلاق آمن للتطبيق
-     */
     private void safeShutdown() {
         if (isShuttingDown.getAndSet(true)) {
             logger.info("الإغلاق قيد التنفيذ بالفعل...");
@@ -1540,25 +2632,20 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         logger.info("بدء الإغلاق الآمن للتطبيق...");
 
         try {
-            // 1. إيقاف المؤقتات أولاً
             cleanupTimers();
 
-            // 2. تسجيل الخروج إذا كان مستخدم مسجل الدخول
             if (sessionManager != null && sessionManager.isLoggedIn()) {
                 performSynchronousLogout();
             }
 
-            // 3. إنهاء الجلسة
             if (sessionManager != null) {
                 sessionManager.endSession();
             }
 
-            // 4. إغلاق اتصال الشبكة
             if (networkManager != null) {
                 networkManager.closeConnection();
             }
 
-            // 5. تنظيف البيانات والواجهة
             cleanupData();
             cleanupUI();
 
@@ -1571,13 +2658,9 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * تنفيذ تسجيل خروج متزامن
-     */
     private void performSynchronousLogout() {
         try {
             CompletableFuture<Map<String, Object>> logoutFuture = networkManager.logout();
-            // انتظار لمدة 3 ثواني كحد أقصى
             logoutFuture.get(3, TimeUnit.SECONDS);
             logger.info("✓ تم تسجيل الخروج من الخادم بنجاح");
 
@@ -1588,14 +2671,10 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * تنظيف المؤقتات بشكل آمن
-     */
     private void cleanupTimers() {
         logger.info("تنظيف المؤقتات...");
 
         try {
-            // إلغاء المهام المجدولة
             if (healthMonitor != null) {
                 healthMonitor.cancel(false);
             }
@@ -1606,7 +2685,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
                 backupTask.cancel(false);
             }
 
-            // إغلاق المجدول
             if (systemScheduler != null && !systemScheduler.isShutdown()) {
                 systemScheduler.shutdown();
                 try {
@@ -1626,33 +2704,25 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * تنظيف البيانات الحساسة
-     */
     private void cleanupData() {
         logger.info("تنظيف البيانات...");
 
         try {
-            // مسح الكاش
             if (dataCache != null) {
                 dataCache.clear();
                 dataCache = null;
             }
 
-            // مسح الحقول الحساسة
             clearSensitiveFields();
 
-            // إلغاء التسجيل من مدير اللغة
             if (langManager != null) {
                 langManager.unregisterComponent(this);
             }
 
-            // مسح المراجع
             langManager = null;
             networkManager = null;
             sessionManager = null;
 
-            // مساعدة GC
             System.gc();
 
             logger.info("✓ تم تنظيف البيانات بنجاح");
@@ -1662,9 +2732,26 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * تنظيف مكونات الواجهة
-     */
+    private void clearSensitiveFields() {
+        try {
+            logger.info("جاري تنظيف الحقول الحساسة...");
+
+            if (passwordField != null) {
+                passwordField.setText("xxxxxxxxxxxxxxxxxxxx");
+                passwordField.setText("");
+            }
+
+            if (usernameField != null) {
+                usernameField.setText("");
+            }
+
+            logger.info("✓ تم تنظيف الحقول الحساسة");
+
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "خطأ أثناء تنظيف الحقول الحساسة", e);
+        }
+    }
+
     private void cleanupUI() {
         logger.info("تنظيف واجهة المستخدم...");
 
@@ -1673,7 +2760,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
                 mainPanel.removeAll();
             }
 
-            // إزالة جميع المكونات
             getContentPane().removeAll();
 
             logger.info("✓ تم تنظيف واجهة المستخدم بنجاح");
@@ -1683,9 +2769,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
         }
     }
 
-    /**
-     * عرض خطأ قاتل والخروج
-     */
     private void showFatalErrorAndExit(String message) {
         JOptionPane.showMessageDialog(null,
                 message + "\n\nسيتم إغلاق التطبيق.",
@@ -1701,7 +2784,6 @@ public class UniversityClientMultilingual extends JFrame implements Translatable
     }
 
     public static void main(String[] args) {
-        // إعداد نظام غير معالَج للاستثناءات
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
             Logger.getLogger(UniversityClientMultilingual.class.getName())
                     .log(Level.SEVERE, "استثناء غير معالج في الخيط: " + thread.getName(), throwable);

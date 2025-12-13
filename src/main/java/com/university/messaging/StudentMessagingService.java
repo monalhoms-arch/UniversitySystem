@@ -2,6 +2,8 @@ package com.university.messaging;
 
 import jakarta.jms.*;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class StudentMessagingService {
     private String studentId;
@@ -19,8 +21,12 @@ public class StudentMessagingService {
     }
     
     public void initialize() throws JMSException {
-        messageManager.initialize();
-        startListening();
+        try {
+            messageManager.initialize();
+            startListening();
+        } catch (javax.jms.JMSException ex) {
+            Logger.getLogger(StudentMessagingService.class.getName()).log(Level.SEVERE, null, ex);
+        }
     }
     
     private void startListening() throws JMSException {
