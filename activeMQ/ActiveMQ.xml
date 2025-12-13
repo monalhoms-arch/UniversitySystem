@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    ملف إعدادات ActiveMQ لنظام الرسائل الجامعي
+    جامعة ابن خلدون - تيارت
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+         http://www.springframework.org/schema/beans 
+         http://www.springframework.org/schema/beans/spring-beans.xsd
+         http://activemq.apache.org/schema/core 
+         http://activemq.apache.org/schema/core/activemq-core.xsd">
+
+    <!-- إعدادات Broker الرئيسية -->
+    <broker xmlns="http://activemq.apache.org/schema/core" 
+            brokerName="UniversityBroker" 
+            dataDirectory="${activemq.data}" 
+            useJmx="true"
+            persistent="true"
+            schedulePeriodForDestinationPurge="10000">
+        
+        <!-- سياسات التدمير للوجهات -->
+        <destinationPolicy>
+            <policyMap>
+                <policyEntries>
+                    <!-- سياسة للـ Queues -->
+                    <policyEntry queue=">" 
+                                 memoryLimit="10mb" 
+                                 maxPageSize="1000">
+                        <deadLetterStrategy>
+                            <individualDeadLetterStrategy 
+                                queuePrefix="DLQ." 
+                                useQueueForQueueMessages="true"/>
+                        </deadLetterStrategy>
+                        <pendingMessageLimitStrategy>
+                            <constantPendingMessageLimitStrategy limit="1000"/>
+                        </pendingMessageLimitStrategy>
+                    </policyEntry>
+                    
+                    <!-- سياسة للـ Topics -->
+                    <policyEntry topic=">" 
+                                 producerFlowControl="true" 
+                                 memoryLimit="10mb">
+                        <pendingMessageLimitStrategy>
+                            <constantPendingMessageLimitStrategy limit="1000"/>
+                        </pendingMessageLimitStrategy>
+                    </policyEntry>
+                </policyEntries>
+            </policyMap>
+        </destinationPolicy>
+        
+        <!-- إدارة الذاكرة -->
+        <systemUsage>
+            <systemUsage sendFailIfNoSpace="true">
+                <memoryUsage>
+                    <memoryUsage limit="256 mb"/>
+                </memoryUsage>
+                <storeUsage>
+                    <storeUsage limit="1 gb"/>
+                </storeUsage>
+                <tempUsage>
+                    <tempUsage limit="100 mb"/>
+                </tempUsage>
+            </systemUsage>
+        </systemUsage>
+        
+        <!-- المواصلات (Transport Connectors) -->
+        <transportConnectors>
+            <!-- موصل TCP الأساسي -->
+            <transportConnector name="openwire" 
+                               uri="tcp://0.0.0.0:61616?maximumConnections=1000&amp;wireFormat.maxFrameSize=104857600"/>
+            
+            <!-- موصل للنظام الجامعي -->
+            <transportConnector name="university" 
+                               uri="tcp://0.0.0.0:61617?transport.threadName=UniversityTransport"/>
+        </transportConnectors>
+        
+        <!-- الوجهات المسبقة للنظام الجامعي -->
+        <destinations>
+            <!-- Queves للنظام -->
+            <queue physicalName="UNIV.SYSTEM.ALERTS" />
+            <queue physicalName="UNIV.ADMIN.NOTIFICATIONS" />
+            
+            <!-- Queves للأساتذة -->
+            <queue physicalName="UNIV.PROFESSOR.BROADCAST" />
+            
+            <!-- Topics للإعلانات -->
+            <topic physicalName="UNIV.ANNOUNCEMENTS.ALL" />
+            <topic physicalName="UNIV.GRADES.UPDATES" />
+            <topic physicalName="UNIV.EXAMS.NOTIFICATIONS" />
+            
+            <!-- Topics للمواد الدراسية (مثال) -->
+            <topic physicalName="UNIV.COURSE.CS101.ANNOUNCEMENTS" />
+            <topic physicalName="UNIV.COURSE.CS102.ANNOUNCEMENTS" />
+            <topic physicalName="UNIV.COURSE.MATH101.ANNOUNCEMENTS" />
+        </destinations>
+        
+        <!-- الإضافات (Plugins) -->
+        <plugins>
+            <!-- سجل التدقيق -->
+            <auditLog plugin="org.apache.activemq.plugin.audit.AuditLogPlugin">
+                <queue>AuditQueue</queue>
+            </auditLog>
+            
+            <!-- الإحصاءات -->
+            <statisticsBrokerPlugin/>
+            
+            <!-- إدارة الويب -->
+            <webConnector plugin="org.apache.activemq.web.WebConsolePlugin">
+                <useJmx>true</useJmx>
+                <host>0.0.0.0</host>
+                <port>8161</port>
+                <path>/admin</path>
+            </webConnector>
+        </plugins>
+        
+        <!-- سياسات الاستمرارية -->
+        <persistenceAdapter>
+            <kahaDB directory="${activemq.data}/kahadb"/>
+        </persistenceAdapter>
+        
+    </broker>
+
+    <!-- إعدادات الويب كونسول -->
+    <import resource="jetty.xml"/>
+    
+    <!-- إعدادات JMX -->
+    <managementContext>
+        <managementContext createConnector="true" connectorPort="1099"/>
+    </managementContext>
+
+</beans>
